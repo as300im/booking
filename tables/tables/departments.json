@@ -1,0 +1,28 @@
+{
+    "data": [
+        {
+            "id": "101",
+            "name": "قسم اللغويات",
+            "type": "department",
+            "active": true
+        },
+        {
+            "id": "102",
+            "name": "قسم الأدب والبلاغة",
+            "type": "department",
+            "active": true
+        },
+        {
+            "id": "103",
+            "name": "قسم الإعلام",
+            "type": "department",
+            "active": true
+        },
+        {
+            "id": "104",
+            "name": "حجز من خارج الكلية",
+            "type": "external",
+            "active": true
+        }
+    ]
+}
