@@ -1,0 +1,18 @@
+{
+    "data": [
+        {
+            "id": "1",
+            "name": "قاعة المناقشة الكبرى",
+            "type": "discussion",
+            "capacity": 50,
+            "active": true
+        },
+        {
+            "id": "2",
+            "name": "قاعة التدريب الحديثة",
+            "type": "training",
+            "capacity": 30,
+            "active": true
+        }
+    ]
+}
