@@ -92,18 +92,19 @@ class RoomBookingApp {
         }
     }
 
-    populateSelects() {
+   populateSelects() {
         // Populate room select
-        const roomSelects = ['room-select', 'roomFilter'];
+        // يتم استخدام هذا المتغير لتحديد قوائم القاعات التي تحتاج إلى تعبئة
+        const roomSelects = ['room-select', 'roomFilter']; 
+
         roomSelects.forEach(selectId => {
             const select = document.getElementById(selectId);
             if (select) {
-                // Clear existing options (except first one for room-select)
-                if (selectId === 'roomFilter') {
-                    select.innerHTML = '<option value="">كل القاعات</option>';
-                } else {
-                    select.innerHTML = '<option value="">اختر القاعة</option>';
-                }
+                // مسح الخيارات الموجودة (باستثناء 'كل القاعات' إذا كانت قائمة فلترة)
+                const defaultOptionText = selectId === 'roomFilter' ? 'كل القاعات' : 'اختر القاعة';
+                
+                // إعادة إنشاء الخيار الافتراضي لضمان وجوده
+                select.innerHTML = `<option value="">${defaultOptionText}</option>`;
 
                 this.rooms.forEach(room => {
                     const option = document.createElement('option');
@@ -113,6 +114,20 @@ class RoomBookingApp {
                 });
             }
         });
+
+        // Populate department select
+        const departmentSelect = document.getElementById('department-select');
+        if (departmentSelect) {
+            // إعادة إنشاء الخيار الافتراضي للقسم
+            departmentSelect.innerHTML = '<option value="">اختر القسم</option>';
+            this.departments.forEach(dept => {
+                const option = document.createElement('option');
+                option.value = dept.id;
+                option.textContent = dept.name;
+                departmentSelect.appendChild(option);
+            });
+        }
+    }
 
         // Populate department select
         const departmentSelect = document.getElementById('department-select');
