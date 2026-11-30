@@ -19,7 +19,6 @@ adb shell am start -W -n sa.wafir.app/.TestStoreActivity
 sleep 8
 adb shell input swipe 500 1200 500 900
 sleep 4
-timeout 40 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE 'text="[^"]*"|class="[^"]*"|bounds="[^"]*"' | paste -sd' ' | sed 's/class=/\nclass=/g' | grep -v 'text="" ' | head -40
 adb shell am force-stop sa.wafir.app
 sleep 2
 adb shell settings put secure enabled_accessibility_services sa.wafir.app/sa.wafir.app.PriceReaderService
