@@ -116,6 +116,15 @@ h1{font-size:28px;font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:16px 
 .foot{color:var(--mut);font-size:14px;padding:24px 0 90px;border-top:1px solid var(--line)}
 .sticky{display:none}
 @supports (aspect-ratio:1/1){.pic{height:auto;padding-top:0;aspect-ratio:1/1}}
+.auto{position:absolute;bottom:10px;right:10px;background:#0d4a32;color:#f1fbf5;font:600 12px 'IBM Plex Sans Arabic',Tahoma;padding:3px 8px;border-radius:8px}
+.was{font-size:14px;color:var(--mut);text-decoration:line-through;margin-right:auto;white-space:nowrap}
+.reader{margin-top:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.reader p{margin:4px 0 8px;flex:1 1 280px}
+.reader.on{background:var(--shelf)}
+.caps{display:block}
+.caps button{display:flex;align-items:center;width:100%;text-align:right;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:6px;margin-top:6px;font:500 14px 'IBM Plex Sans Arabic',Tahoma;cursor:pointer}
+.caps img{width:44px;height:44px;object-fit:cover;border-radius:8px;margin-left:8px;background:#fff;flex:none}
+.caps b{margin-right:auto;white-space:nowrap;padding-left:4px}
 #tests{white-space:pre-wrap;font:13px monospace;direction:ltr;text-align:left;background:#000;color:#9f9;padding:12px}
 @media(max-width:1000px){.shelf{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;padding-bottom:8px}.shelf .card{flex:0 0 42%;margin-left:14px;scroll-snap-align:start}}
 @media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}}
@@ -141,6 +150,7 @@ h1{font-size:28px;font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:16px 
 </header>
 
 <main class="pad"><div class="wrap">
+  <section class="panel reader" id="reader" hidden></section>
   <section class="board" id="board"></section>
   <div class="tools">
     <div class="seg" id="sort">
@@ -162,6 +172,7 @@ h1{font-size:28px;font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:16px 
 <div class="modal" id="dlg" hidden><form class="dlg" id="ef" novalidate>
   <h2 id="eh">سعر</h2>
   <div class="prev" id="prev"><span>اختر صورة من المقترحات تحت، أو أرفق لقطة شاشة من التطبيق</span></div>
+  <div id="capbox" hidden><div class="sub2" id="capt">من شاشة التطبيق</div><div class="caps" id="caps"></div></div>
   <div class="sub2" id="sgt">صور مقترحة للمنتج</div>
   <div class="sugg" id="sugg"></div>
   <div class="bar" style="margin-top:8px"><button class="btn ghost sm" type="button" id="pick">إرفاق صورة من الجوال</button><button class="btn ghost sm" type="button" id="noimg">بدون صورة</button></div>
@@ -217,7 +228,16 @@ var V={sort:'price',fee:1},edit=null,photo=null;
 
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},2600)}
 function feeOf(st,sub){var f=D.fees[st.id]||{};var fee=+f.fee||0,free=+f.free||0;return V.fee&&!(free&&sub>=free)?fee:0}
-function offer(q,st){var p=(D.prices[q]||{})[st.id];if(!p||!isFinite(p.price))return null;return {store:st,q:q,price:p.price,qty:p.qty,name:p.name,img:p.img,t:p.t}}
+var NATIVE=!!(window.Android&&window.Android.getCaptured),CAPS=[];
+function loadCaps(){if(!NATIVE)return CAPS=[];try{CAPS=JSON.parse(window.Android.getCaptured())||[]}catch(e){CAPS=[]}return CAPS}
+function nrm(s){return String(s||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/(^|\s)ال/g,'$1')}
+function matchItem(q,c){if(c.q===q)return true;var n=nrm(c.n),w=nrm(q).split(/\s+/).filter(Boolean);if(w.length&&w.every(function(x){return n.indexOf(x)>=0}))return true;var en=EN[q]||EN[q.replace(/^ال/,'')];return !!en&&(' '+n+' ').indexOf(en)>=0}
+function capsFor(q,sid){return CAPS.filter(function(c){return c.s===sid&&isFinite(c.p)&&c.p>0&&matchItem(q,c)}).sort(function(a,b){return a.p-b.p})}
+function sizeIn(n){var m=String(n||'').match(/[\d.,]+\s*(كغ|كيلو|kg|لتر|مل|ml|غ|جم|جرام|g|ltr|l|حبة|حبات)/i);return m?m[0]:''}
+function offer(q,st){var p=(D.prices[q]||{})[st.id];
+  if(p&&isFinite(p.price))return {store:st,q:q,price:p.price,qty:p.qty,name:p.name,img:p.img,t:p.t,old:p.old,auto:false};
+  var a=capsFor(q,st.id)[0];if(!a)return null;
+  return {store:st,q:q,price:a.p,qty:sizeIn(a.n),name:a.n,img:a.img,t:a.t,old:a.o,auto:true}}
 function unitOf(o){var m=String(o.qty||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).match(/([\d.]+)\s*(كغ|كيلو|kg|لتر|ل|غ|جم|جرام|g|مل|ml|l|ltr|حبة|حبه)?/i);if(!m)return null;var n=+m[1],u=(m[2]||'حبة').toLowerCase();if(/كغ|كيلو|kg/.test(u)){n*=1000;u='غ'}else if(/لتر|^ل$|^l$|^ltr$/.test(u)){n*=1000;u='مل'}else if(/جم|جرام|^g$/.test(u))u='غ';else if(/ml/.test(u))u='مل';if(!n)return null;return (u==='غ'||u==='مل')?{v:o.price/(n/100),l:'100 '+u}:{v:o.price/n,l:'حبة'}}
 
 /* ---------- product images: Open Food Facts (free, open data) ---------- */
@@ -255,7 +275,7 @@ function ensurePics(){D.items.forEach(function(q){if(!D.pics[q])offSearch(q)})}
 
 function openStore(st,q){
   try{if(navigator.clipboard)navigator.clipboard.writeText(q).catch(function(){})}catch(e){}
-  if(window.Android&&window.Android.openApp){window.Android.openApp(st.kw.join(','),q,st.n);return}
+  if(window.Android&&window.Android.openApp){window.Android.openApp(st.kw.join(','),q,st.n,st.id);return}
   location.href=st.web?st.web(q):'https://www.google.com/search?q='+encodeURIComponent(q+' '+st.n);
 }
 
@@ -278,6 +298,7 @@ function picHTML(src,isPhoto,ref){return src?('<img class="'+(isPhoto?'photo':''
 function badge(s){return '<span class="badge"><span class="dot" style="background:'+s.c+'">'+s.n.charAt(0)+'</span>'+s.n+'</span>'}
 
 function render(){
+  loadCaps();renderReader();
   $('list').innerHTML=D.items.map(function(q,i){return '<button type="button" class="chip" data-rm="'+i+'">'+esc(q)+'<span aria-hidden="true">×</span></button>'}).join('');
   var board=$('board'),items=$('items'),stk=$('stk');
   if(!D.items.length){board.innerHTML='';stk.innerHTML='';items.innerHTML='<div class="empty"><h3>قائمتك فاضية</h3><p>اكتب أغراضك فوق، مثل قشطة أو حليب.</p></div>';return}
@@ -303,9 +324,9 @@ function render(){
     var sorted=av.slice().sort(function(a,b){return key(a)-key(b)}),miss=STORES.filter(function(s){return !av.some(function(o){return o.store===s})});
     var ref=D.pics[r.q]||'',qa=esc(r.q);
     var cards=sorted.map(function(o){var u=unitOf(o),old=Date.now()-o.t>STALE,c=av.length>1&&o.price===min,src=o.img||ref;
-      return '<article class="card'+(c?' cheap':'')+'" data-card="'+o.store.id+'"><div class="pic">'+(src?picHTML(src,o.img&&o.img.indexOf('data:')===0,!o.img):'<div class="ph"><div><i>'+o.store.n.charAt(0)+'</i>بدون صورة</div></div>')+badge(o.store)+(c?'<span class="ribbon">الأرخص</span>':'')+'</div>'+
-      '<div class="price"><span class="num">'+fmt(o.price)+'</span><span class="cur">ر.س</span></div>'+
-      '<div class="meta"><span class="nm">'+esc(o.name||r.q)+(o.qty?' · '+esc(o.qty):'')+'</span><div class="ln"><span>'+(u?fmt(u.v)+' ر.س / '+u.l:'')+'</span><span class="'+(old?'old':'')+'">'+ago(o.t)+'</span></div></div>'+
+      return '<article class="card'+(c?' cheap':'')+'" data-card="'+o.store.id+'"><div class="pic">'+(src?picHTML(src,!!o.img&&(o.img.indexOf('data:')===0||o.img.indexOf('file:')===0),!o.img):'<div class="ph"><div><i>'+o.store.n.charAt(0)+'</i>بدون صورة</div></div>')+badge(o.store)+(c?'<span class="ribbon">الأرخص</span>':'')+(o.auto?'<span class="auto">تلقائي من التطبيق</span>':'')+'</div>'+
+      '<div class="price"><span class="num">'+fmt(o.price)+'</span><span class="cur">ر.س</span>'+(o.old>o.price?'<span class="was">'+fmt(o.old)+'</span>':'')+'</div>'+
+      '<div class="meta"><span class="nm">'+esc(o.name||r.q)+(o.qty&&String(o.name||'').indexOf(o.qty)<0?' · '+esc(o.qty):'')+'</span><div class="ln"><span>'+(u?fmt(u.v)+' ر.س / '+u.l:'')+'</span><span class="'+(old?'old':'')+'">'+ago(o.t)+'</span></div></div>'+
       '<div class="acts"><button type="button" class="btn ghost sm" data-open="'+o.store.id+'" data-q="'+qa+'">افتح</button><button type="button" class="btn ghost sm" data-ed="'+o.store.id+'" data-q="'+qa+'">تحديث</button></div></article>'}).join('');
     var empties=miss.map(function(s){
       return '<article class="card" data-card="'+s.id+'"><div class="pic">'+(ref?picHTML(ref,false,true):'<div class="ph"><div><i>'+s.n.charAt(0)+'</i>'+qa+'</div></div>')+badge(s)+'</div>'+
@@ -313,6 +334,15 @@ function render(){
       '<div class="acts"><button type="button" class="btn sm" data-open="'+s.id+'" data-q="'+qa+'">افتح</button><button type="button" class="btn ghost sm" data-ed="'+s.id+'" data-q="'+qa+'">سجّل السعر</button></div></article>'}).join('');
     return '<div class="item"><div class="ihead"><h3>'+qa+'</h3><p>'+(av.length?('الأرخص في <b>'+cheap.store.n+'</b> بـ <b>'+fmt(min)+' ر.س</b>'+(mx>min?('، والفرق '+fmt(mx-min)+' ر.س'):'')):'ما سجّلت سعر لهذا الغرض بعد')+'</p></div><div class="shelf">'+cards+empties+'</div></div>'}).join('');
 }
+
+function renderReader(){var el=$('reader');if(!NATIVE||!window.Android.isReaderOn){el.hidden=true;return}
+  var on=false;try{on=window.Android.isReaderOn()}catch(e){}
+  el.hidden=false;el.className='panel reader'+(on?' on':'');
+  el.innerHTML=on?('<p><b>القراءة التلقائية شغالة.</b> اضغط «افتح» تحت أي تطبيق وابحث هناك، والأسعار تنضاف هنا لحالها. ملتقط: '+CAPS.length+' منتج.</p><button type="button" class="btn ghost sm" id="capClear">مسح الملتقط</button>')
+   :('<p><b>خلّ وفّر يجيب الأسعار لحاله.</b> فعّل «وفّر: قراءة الأسعار» من الإعدادات، وبعدها كل ما تتصفح نينجا أو كيتا أو أمازون، نقرأ الأسعار والصور من شاشتك ونحطها هنا. ما نقرأ أي تطبيق ثاني، والبيانات تبقى في جوالك.</p><button type="button" class="btn" id="capOn">تفعيل القراءة التلقائية</button>');
+}
+window.wafirResume=function(){render()};
+document.addEventListener('click',function(e){var t=e.target;if(t.id==='capOn'){window.Android.openReaderSettings();toast('اختر «وفّر: قراءة الأسعار» وفعّله')}else if(t.id==='capClear'){if(t.getAttribute('data-arm')){window.Android.clearCaptured();render();toast('تم مسح الملتقط')}else{t.setAttribute('data-arm','1');t.textContent='اضغط مرة ثانية للتأكيد'}}});
 
 /* ---------- edit dialog ---------- */
 function setPrev(src){$('prev').innerHTML=src?'<img src="'+esc(src)+'" alt="" onerror="this.style.display=\'none\'">':'<span>اختر صورة من المقترحات تحت، أو أرفق لقطة شاشة من التطبيق</span>'}
@@ -328,13 +358,18 @@ function showSugg(q){
 function openModal(id){$(id).hidden=false;document.body.style.overflow='hidden'}
 function closeModal(id){$(id).hidden=true;document.body.style.overflow=''}
 function openEdit(sid,q){var st=storeById(sid),cur=(D.prices[q]||{})[sid]||{};edit={sid:sid,q:q};photo=cur.img||null;
-  $('eh').textContent=q+' في '+st.n;$('ep').value=cur.price!=null?cur.price:'';$('eq').value=cur.qty||'';$('en').value=cur.name||'';$('del').style.display=cur.price!=null?'':'none';setPrev(photo);openModal('dlg');showSugg(q)}
+  $('eh').textContent=q+' في '+st.n;$('ep').value=cur.price!=null?cur.price:'';$('eq').value=cur.qty||'';$('en').value=cur.name||'';$('del').style.display=cur.price!=null?'':'none';setPrev(photo);showCaps(q,sid);openModal('dlg');showSugg(q)}
+function showCaps(q,sid){var st=storeById(sid),list=capsFor(q,sid);if(!list.length)list=CAPS.filter(function(c){return c.s===sid}).slice(0,8);
+  $('capbox').hidden=!list.length;if(!list.length)return;
+  $('capt').textContent='منتجات قرأناها من شاشة '+st.n+'، اضغط لاختيار المنتج الصحيح';
+  $('caps').innerHTML=list.slice(0,10).map(function(c,i){return '<button type="button" data-cap="'+i+'">'+(c.img?'<img src="'+esc(c.img)+'" alt="">':'')+'<span>'+esc(c.n)+'</span><b>'+fmt(c.p)+' ر.س</b></button>'}).join('');
+  $('caps').onclick=function(e){var b=e.target.closest('button');if(!b)return;var c=list[+b.getAttribute('data-cap')];$('ep').value=c.p;$('en').value=c.n;$('eq').value=sizeIn(c.n);if(c.img){photo=c.img;setPrev(photo)}edit.old=c.o;[].forEach.call($('caps').children,function(x){x.style.borderColor=x===b?'var(--tag)':''})}}
 $('pick').onclick=function(){$('ph').click()};
 $('noimg').onclick=function(){photo=null;setPrev(null);[].forEach.call($('sugg').children,function(x){x.className=''})};
 function readImage(file,cb){var fr=new FileReader();fr.onload=function(){var img=new Image();img.onload=function(){var k=Math.min(1,520/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);var out;try{out=c.toDataURL('image/jpeg',.72)}catch(e){out=fr.result}cb(out)};img.onerror=function(){toast('ما قدرنا نقرأ الصورة');cb(null)};img.src=fr.result};fr.onerror=function(){cb(null)};fr.readAsDataURL(file)}
 $('ph').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;readImage(f,function(src){if(src){photo=src;setPrev(src)}});e.target.value=''});
 $('ef').addEventListener('submit',function(e){e.preventDefault();var p=num($('ep').value);if(!(p>0)){toast('اكتب السعر بالأرقام');$('ep').focus();return}
-  var sid=edit.sid,q=edit.q;D.prices[q]=D.prices[q]||{};D.prices[q][sid]={price:Math.round(p*100)/100,qty:$('eq').value.trim(),name:$('en').value.trim(),img:photo,t:Date.now()};
+  var sid=edit.sid,q=edit.q;D.prices[q]=D.prices[q]||{};D.prices[q][sid]={price:Math.round(p*100)/100,qty:$('eq').value.trim(),name:$('en').value.trim(),img:photo,t:Date.now(),old:edit.old||null};
   if(save()){closeModal('dlg');render();toast('تم الحفظ')}});
 $('cancel').onclick=function(){closeModal('dlg')};
 $('del').onclick=function(){if(D.prices[edit.q])delete D.prices[edit.q][edit.sid];save();closeModal('dlg');render()};
@@ -369,7 +404,7 @@ function selftest(){
   log((function(){var o={price:7,qty:'1 L'},u=unitOf(o);return !!u&&u.l==='100 مل'&&Math.abs(u.v-0.7)<1e-9})(),'unit price from 1 L');
   try{localStorage.removeItem(KEY);localStorage.removeItem('wafir_img')}catch(e){}offMem={};
   D={items:[],prices:{},fees:{},pics:{}};render();
-  var c=document.createElement('canvas');c.width=120;c.height=120;var g=c.getContext('2d');g.fillStyle='#d4f55a';g.fillRect(0,0,120,120);g.fillStyle='#0d4a32';g.fillRect(30,30,60,60);var IMG=c.toDataURL('image/png');
+  var c=document.createElement('canvas');c.width=120;c.height=120;var g=c.getContext('2d');g.fillStyle='#d4f55a';g.fillRect(0,0,120,120);g.fillStyle='#0d4a32';g.fillRect(30,30,60,60);var IMG=c.toDataURL('image/png'),autoImg=null;
   return Promise.resolve().then(function(){
     log(getComputedStyle($('dlg')).display==='none'&&getComputedStyle($('sdlg')).display==='none','dialogs hidden at start');var cs=getComputedStyle(document.querySelector('.top'));log(cs.backgroundColor!=='rgba(0, 0, 0, 0)'&&cs.backgroundColor!=='transparent','header colour',cs.backgroundColor);
     log(getComputedStyle(document.body).color!=='','body text colour',getComputedStyle(document.body).color);
@@ -377,6 +412,20 @@ function selftest(){
     log(D.items.length===3,'add 3 items',D.items.join('|'));
     log(document.querySelectorAll('.item').length===3,'3 item sections');
     log(document.querySelectorAll('.card').length===15,'5 cards per item',String(document.querySelectorAll('.card').length));
+    if(NATIVE){
+      loadCaps();var nin=CAPS.filter(function(c){return c.s==='ninja'});
+      function cap(n){return nin.filter(function(c){return c.n===n})[0]}
+      log(nin.length>=3,'reader captured offers from store screen',nin.map(function(c){return c.n+'='+c.p+(c.o?'/'+c.o:'')+(c.img?' +img':'')}).join(' ; '));
+      var a=cap('قشطة بوك 170 غ');log(!!a&&a.p===5.75&&a.o===6.5,'reader: name + price + old price',a?JSON.stringify(a).slice(0,120):'missing');
+      var b=cap('Puck Cream 160g');log(!!b&&b.p===6.95,'reader: SAR prefix price');
+      var c=cap('قشطة المراعي 200 غ');log(!!c&&c.p===7.25,'reader: price split from currency');
+      log(!CAPS.some(function(x){return x.p===4.5||x.p===120}),'reader ignores ratings');
+      var api=+((navigator.userAgent.match(/Android (\d+)/)||[])[1]||0);
+      if(api>=11)log(nin.some(function(x){return !!x.img}),'reader captured product pictures (Android 11+)');
+      var k=cardOf('قشطة','ninja');log(!!k&&k.querySelector('.price .num').textContent==='5.75'&&!!k.querySelector('.auto'),'auto price shown on card',k?k.querySelector('.price').textContent:'none');
+      log(!!$('reader')&&!$('reader').hidden&&$('reader').className.indexOf(' on')>0,'reader status panel shows enabled');
+      if(api>=11){var im=k&&k.querySelector('.pic img');autoImg=im}
+    }
     var pic=document.querySelector('.pic');log(pic.offsetHeight>50,'card picture box has height',pic.offsetHeight+'px, card '+pic.parentNode.offsetWidth+'px, window '+window.innerWidth+'px');
     record('قشطة','keeta','5.75','170 غ',IMG);record('قشطة','ninja','٦٫٥٠','170 غ',null);
     record('لبن','ninja','6.95','1 لتر',IMG);record('حليب','amz','5.95','1 لتر',IMG);record('حليب','ninja','6.25','1 لتر',null);
@@ -387,6 +436,7 @@ function selftest(){
     log(!!$('bestTot')&&$('bestTot').textContent.indexOf('18.65')===0,'best basket total',$('bestTot')?$('bestTot').textContent:'none');
     return wait(300);
   }).then(function(){
+    if(autoImg)log(autoImg.complete&&autoImg.naturalWidth>0,'captured picture renders in app',autoImg.naturalWidth+'px '+autoImg.src.slice(0,60));
     var im=cardOf('قشطة','keeta').querySelector('.pic img');log(!!im&&im.complete&&im.naturalWidth>0,'uploaded photo renders',im?im.naturalWidth+'px':'no img');
     var raw=JSON.parse(localStorage.getItem(KEY));log(raw.prices['قشطة'].keeta.price===5.75,'saved to storage');
     load();log(D.prices['حليب'].amz.price===5.95,'reload from storage');render();

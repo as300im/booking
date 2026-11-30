@@ -9,6 +9,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.content.SharedPreferences;
 import android.util.Log;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
@@ -80,7 +82,10 @@ public class MainActivity extends Activity {
     /** Called from the page: launches the store's installed app, or its Play Store listing. */
     class Bridge {
         @JavascriptInterface
-        public void openApp(String keywords, String query, String storeName) {
+        public void openApp(String keywords, String query, String storeName, String storeId) {
+            getSharedPreferences(PriceReaderService.PREF, MODE_PRIVATE).edit()
+                    .putString("item", query).putString("itemStore", storeId)
+                    .putLong("itemTime", System.currentTimeMillis()).apply();
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("item", query));
             runOnUiThread(() -> {
@@ -106,6 +111,37 @@ public class MainActivity extends Activity {
                 openUri(Uri.parse("https://play.google.com/store/search?c=apps&q=" + Uri.encode(storeName)));
             });
         }
+
+        @JavascriptInterface
+        public String getCaptured() {
+            return getSharedPreferences(PriceReaderService.PREF, MODE_PRIVATE).getString(PriceReaderService.KEY_CAPS, "[]");
+        }
+
+        @JavascriptInterface
+        public void clearCaptured() {
+            PriceReaderService.clearAll(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean isReaderOn() {
+            String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            return on != null && on.contains(getPackageName() + "/");
+        }
+
+        @JavascriptInterface
+        public void openReaderSettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                } catch (Exception ignored) { }
+            });
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.wafirResume&&window.wafirResume()", null);
     }
 
     @Override
