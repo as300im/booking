@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d4a32">
+<title>وفّر</title>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#08140f);--ink:light-dark(#0c1f17,#e6f2eb);--mut:light-dark(#56685f,#9db3a7);--line:light-dark(#e1ebe5,#1d3229);--card:light-dark(#ffffff,#0f1f18);--shelf:light-dark(#f3f8f5,#0d1b15);--band:light-dark(#0d4a32,#0b2a1e);--bandink:#f1fbf5;--lime:#d4f55a;--limeink:#13260b;--tag:light-dark(#0d4a32,#d4f55a);--warn:light-dark(#b42318,#ff8a7a)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2,h3,.num,.btn{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif}
+.top{background:var(--band);color:var(--bandink);padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:24px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo b{width:44px;height:44px;border-radius:14px;background:var(--lime);color:var(--limeink);display:grid;place-items:center;font:700 24px "Readex Pro"}
+.ico{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:var(--bandink);border-radius:12px;min-height:44px;padding:0 14px;font:500 15px "IBM Plex Sans Arabic";cursor:pointer}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.12;margin:16px 0 6px;font-weight:700;max-width:17em}
+.sub{margin:0 0 16px;opacity:.85;max-width:44em}
+.search{display:flex;gap:8px;background:#fff;border-radius:18px;padding:6px}
+.search input{flex:1;border:0;outline:0;font:500 17px "IBM Plex Sans Arabic";padding:10px 12px;color:#0c1f17;background:transparent}
+.btn{font-weight:600;font-size:16px;border:0;border-radius:14px;padding:10px 20px;background:var(--lime);color:var(--limeink);cursor:pointer;min-height:44px}
+.btn.ghost{background:var(--shelf);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{font-size:14px;padding:6px 10px;min-height:38px;border-radius:11px}
+.btn:active{transform:translateY(1px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 14px;font:500 15px "IBM Plex Sans Arabic";border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:var(--bandink);cursor:pointer;min-height:36px}
+.chip.on{background:var(--lime);color:var(--limeink);border-color:var(--lime);font-weight:600}
+.hint{font-size:14px;opacity:.8;margin-top:10px}
+.board{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding-block:24px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.panel h2{font-size:22px;margin:0 0 4px}
+.note{color:var(--mut);font-size:14px;margin:0 0 14px}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) max-content;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.who{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+.dot{width:26px;height:26px;border-radius:9px;display:inline-grid;place-items:center;font:700 13px "Readex Pro";color:#fff;flex:none}
+.track{height:14px;border-radius:8px;background:var(--shelf);overflow:hidden}
+.fill{height:100%;border-radius:8px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.row.best .fill{background:var(--tag)}
+.val{font:600 17px "Readex Pro";white-space:nowrap;text-align:left}
+.val small{display:block;font:400 13px "IBM Plex Sans Arabic";color:var(--mut)}
+.miss{color:var(--warn)}
+.split{background:var(--band);color:var(--bandink);border:0}
+.split .note{color:rgba(241,251,245,.8)}
+.big{font:700 clamp(38px,5vw,56px)/1 "Readex Pro";margin:6px 0 4px;white-space:nowrap}
+.save{display:inline-block;background:var(--lime);color:var(--limeink);border-radius:10px;padding:3px 10px;font-weight:600;font-size:15px}
+.plan{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.plan li{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.07);border-radius:14px;padding:10px 12px}
+.plan li div{flex:1}
+.plan span{display:block;font-size:14px;opacity:.8}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding-block:4px 6px}
+.seg{display:inline-flex;background:var(--shelf);border:1px solid var(--line);border-radius:14px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--ink);font:500 15px "IBM Plex Sans Arabic";padding:8px 14px;border-radius:11px;cursor:pointer;min-height:40px}
+.seg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
+.item{padding-block:22px;border-top:1px solid var(--line)}
+.ihead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ihead h3{font-size:26px;margin:0}
+.ihead p{margin:0;color:var(--mut);font-size:15px}
+.ihead p b{color:var(--ink)}
+.shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.card.cheap{border:2px solid var(--tag)}
+.pic{position:relative;aspect-ratio:1/1;background:var(--shelf);overflow:hidden}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pic .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mut);font-size:14px;padding:16px}
+.pic .ph i{display:block;font:700 44px "Readex Pro";font-style:normal;opacity:.25}
+.badge{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:3px 10px 3px 4px;font:600 13px "IBM Plex Sans Arabic";box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.badge .dot{width:20px;height:20px;border-radius:7px;font-size:11px}
+.ribbon{position:absolute;bottom:10px;left:10px;background:var(--lime);color:var(--limeink);font:700 13px "Readex Pro";padding:4px 10px;border-radius:8px}
+.price{display:flex;align-items:baseline;gap:6px;padding:12px 14px 2px;border-top:1px solid var(--line)}
+.price .num{font-size:30px;font-weight:700;line-height:1;white-space:nowrap}
+.price .cur{font-size:14px;color:var(--mut)}
+.price.none .num{font-size:18px;color:var(--mut);font-weight:600}
+.card.cheap .price .num{color:var(--tag)}
+.meta{padding:2px 14px 10px;font-size:14px;color:var(--mut)}
+.meta .nm{color:var(--ink);font-weight:500;font-size:15px;display:block}
+.meta .ln{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px}
+.acts{display:flex;gap:6px;padding:0 10px 12px;margin-top:auto}
+.acts .btn{flex:1}
+.old{color:var(--warn)}
+.empty{text-align:center;padding:48px 0;color:var(--mut)}
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:flex;gap:10px;align-items:flex-start}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:28px;height:28px;border-radius:9px;background:var(--lime);color:var(--limeink);display:grid;place-items:center;font:700 14px "Readex Pro"}
+dialog{border:0;border-radius:22px;padding:0;width:min(440px,calc(100vw - 24px));background:var(--card);color:var(--ink);max-height:calc(100vh - 24px)}
+dialog::backdrop{background:rgba(5,20,14,.55)}
+.dlg{padding:20px;display:grid;gap:12px}
+.dlg h2{margin:0;font-size:22px}
+.dlg label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.dlg input{font:500 17px "IBM Plex Sans Arabic";padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+.dlg .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlg .bar{display:flex;gap:8px;justify-content:flex-start;flex-wrap:wrap}
+.prev{width:100%;aspect-ratio:16/10;border-radius:14px;background:var(--shelf) center/cover no-repeat;display:grid;place-items:center;color:var(--mut);font-size:14px;border:1px dashed var(--line);cursor:pointer}
+.fees{display:grid;gap:8px}
+.fees .fr{display:grid;grid-template-columns:8em 1fr 1fr;gap:8px;align-items:center}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0c1f17;color:#fff;padding:10px 16px;border-radius:14px;font-size:15px;z-index:50;max-width:calc(100vw - 32px);text-align:center}
+.foot{color:var(--mut);font-size:14px;padding-block:24px 90px;border-top:1px solid var(--line)}
+.sticky{display:none}
+@media(max-width:1000px){.shelf{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(200px,42%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.card{scroll-snap-align:start}}
+@media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.shelf{grid-auto-columns:70%}.row{grid-template-columns:7em minmax(0,1fr) max-content;gap:8px}.price .num{font-size:26px}.sticky{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;justify-content:space-between;align-items:center;background:var(--band);color:var(--bandink);padding-block:10px calc(10px + env(safe-area-inset-bottom,0px))}.sticky b{font:700 20px "Readex Pro"}.fees .fr{grid-template-columns:6em 1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="top pad">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo"><b>و</b><div><strong style="font:700 22px 'Readex Pro'">وفّر</strong><div style="font-size:14px;opacity:.8">قارن البقالة بين التطبيقات</div></div></div>
+      <button class="ico" id="setBtn" type="button">رسوم التوصيل</button>
+    </div>
+    <h1>قائمة مشترياتك، وأرخص تطبيق لكل غرض</h1>
+    <p class="sub">افتح كل تطبيق من هنا، سجّل السعر اللي تشوفه مع صورته، ووفّر يحسب لك الأرخص وأوفر طريقة للطلب.</p>
+    <form class="search" id="f" autocomplete="off">
+      <input id="q" placeholder="مثلاً: قشطة، لبن، حليب" aria-label="أضف غرض">
+      <button class="btn" type="submit">أضف</button>
+    </form>
+    <div class="chips" id="list"></div>
+    <div class="hint">افصل بين الأغراض بفاصلة. اضغط على الغرض لحذفه.</div>
+  </div>
+</header>
+
+<main class="pad"><div class="wrap">
+  <section class="board" id="board"></section>
+  <div class="tools">
+    <div class="seg" id="sort">
+      <button data-s="price" class="on">الأرخص أولاً</button>
+      <button data-s="unit">سعر الوحدة</button>
+      <button data-s="new">الأحدث</button>
+    </div>
+    <div class="seg" id="fee">
+      <button data-f="1" class="on">مع التوصيل</button>
+      <button data-f="0">بدون توصيل</button>
+    </div>
+  </div>
+  <section id="items"></section>
+  <p class="foot">كل الأسعار هنا هي اللي سجّلتها أنت من داخل التطبيقات، ومحفوظة على جوالك فقط. السعر اللي عمره أكثر من 3 أيام يظهر بالأحمر عشان تحدّثه.</p>
+</div></main>
+<div class="sticky pad" id="stk"></div>
+
+<dialog id="dlg"><form class="dlg" id="ef" method="dialog">
+  <h2 id="eh">سعر</h2>
+  <div class="prev" id="prev" role="button" tabindex="0">اضغط لإضافة صورة المنتج (لقطة شاشة من التطبيق)</div>
+  <input type="file" id="ph" accept="image/*" hidden>
+  <div class="two">
+    <label>السعر النهائي (ر.س)<input id="ep" inputmode="decimal" required placeholder="0.00"></label>
+    <label>الحجم أو الكمية<input id="eq" placeholder="مثل 170 غ"></label>
+  </div>
+  <label>اسم المنتج كما في التطبيق<input id="en" placeholder="مثل قشطة معلّبة"></label>
+  <div class="bar">
+    <button class="btn" type="submit" value="save">حفظ</button>
+    <button class="btn ghost" type="button" id="cancel">إلغاء</button>
+    <button class="btn ghost" type="button" id="del" style="margin-inline-start:auto;color:var(--warn)">حذف</button>
+  </div>
+</form></dialog>
+
+<dialog id="sdlg"><form class="dlg" id="sf" method="dialog">
+  <h2>رسوم التوصيل في كل تطبيق</h2>
+  <p class="note" style="margin:0">اكتب الرسوم كما تظهر لك في كل تطبيق، والحد اللي يصير بعده التوصيل مجاني (اتركه فاضي إذا ما فيه).</p>
+  <div class="fees" id="fees"></div>
+  <div class="bar">
+    <button class="btn" type="submit" value="save">حفظ</button>
+    <button class="btn ghost" type="button" id="scancel">إلغاء</button>
+    <button class="btn ghost" type="button" id="wipe" style="margin-inline-start:auto;color:var(--warn)">مسح كل الأسعار</button>
+  </div>
+</form></dialog>
+
+<script>
+{
+const STORES=[
+ {id:'ninja',n:'نينجا',c:'#6b2bd9',kw:['ninja','نينجا']},
+ {id:'keeta',n:'كيتا',c:'#d9a400',kw:['keeta','كيتا']},
+ {id:'amz',n:'أمازون',c:'#1f2a37',kw:['com.amazon.mshop','amazon shopping','أمازون'],web:q=>'https://www.amazon.sa/s?k='+encodeURIComponent(q)},
+ {id:'nana',n:'نعناع',c:'#169b5a',kw:['nana','نعناع']},
+ {id:'tal',n:'طلبات',c:'#ff5a00',kw:['talabat','طلبات']}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(+n).toFixed(2).replace(/\.00$/,'');
+const num=s=>{const v=parseFloat(String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.'));return isFinite(v)?v:NaN};
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'الآن':m<60?`قبل ${m} د`:m<1440?`قبل ${Math.round(m/60)} س`:`قبل ${Math.round(m/1440)} يوم`};
+const STALE=3*864e5;
+
+let D={items:['قشطة','لبن','حليب'],prices:{},fees:{}};
+try{const v=JSON.parse(localStorage.getItem('wafir2')||'null');if(v&&Array.isArray(v.items))D=Object.assign(D,v)}catch(e){}
+const save=()=>{try{localStorage.setItem('wafir2',JSON.stringify(D));return true}catch(e){toast('الذاكرة ممتلئة، احذف بعض الصور القديمة');return false}};
+let V={sort:'price',fee:1},edit=null,photo=null;
+
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+const feeOf=(st,sub)=>{const f=D.fees[st.id]||{};const fee=+f.fee||0,free=+f.free||0;return V.fee&&!(free&&sub>=free)?fee:0};
+const offer=(q,st)=>{const p=(D.prices[q]||{})[st.id];return p&&isFinite(p.price)?Object.assign({store:st,q},p):null};
+const unitOf=o=>{const m=String(o.qty||'').match(/([\d.]+)\s*(كغ|كيلو|kg|لتر|ل|غ|جم|g|مل|ml|حبة|حبه)?/i);if(!m)return null;let n=+m[1],u=(m[2]||'حبة').toLowerCase();if(/كغ|كيلو|kg/.test(u)){n*=1000;u='غ'}if(/لتر|^ل$/.test(u)){n*=1000;u='مل'}if(/جم|g/.test(u))u='غ';if(/ml/.test(u))u='مل';if(!n)return null;return (u==='غ'||u==='مل')?{v:o.price/(n/100),l:'100 '+u}:{v:o.price/n,l:'حبة'}};
+
+function openStore(st,q){
+  try{navigator.clipboard&&navigator.clipboard.writeText(q).catch(()=>{})}catch(e){}
+  if(window.Android&&Android.openApp){Android.openApp(st.kw.join(','),q,st.n);return}
+  location.href=st.web?st.web(q):'https://www.google.com/search?q='+encodeURIComponent(q+' '+st.n);
+}
+
+function basket(){
+  const R=D.items.map(q=>({q,offers:STORES.map(s=>offer(q,s))}));
+  const per=STORES.map(st=>{let sub=0,miss=0;R.forEach(r=>{const o=r.offers.find(o=>o&&o.store===st);o?sub+=o.price:miss++});return{st,sub,fee:feeOf(st,sub),tot:sub+feeOf(st,sub),miss}});
+  let best=null;
+  for(let m=1;m<1<<STORES.length;m++){const set=STORES.filter((_,i)=>m>>i&1);const pick=[];let ok=true;
+    for(const r of R){let b=null;r.offers.forEach(o=>{if(o&&set.includes(o.store)&&(!b||o.price<b.price))b=o});if(!b){ok=false;break}pick.push(b)}
+    if(!ok)continue;const used=set.filter(s=>pick.some(p=>p.store===s));if(used.length<set.length)continue;
+    const tot=used.reduce((t,s)=>{const sub=pick.filter(p=>p.store===s).reduce((a,p)=>a+p.price,0);return t+sub+feeOf(s,sub)},0);
+    if(!best||tot<best.tot-.001)best={tot,pick,used}}
+  return{R,per,best};
+}
+
+function render(){
+  $('list').innerHTML=D.items.map((q,i)=>`<button class="chip on" data-rm="${i}">${esc(q)} <span aria-hidden="true">×</span></button>`).join('');
+  const board=$('board'),items=$('items'),stk=$('stk');
+  if(!D.items.length){board.innerHTML='';stk.innerHTML='';items.innerHTML='<div class="empty"><h3>قائمتك فاضية</h3><p>اكتب أغراضك فوق، مثل قشطة أو حليب.</p></div>';return}
+  const {R,per,best}=basket();
+  const have=per.some(p=>p.sub>0);
+  const full=per.filter(p=>!p.miss).sort((a,b)=>a.tot-b.tot),one=full[0],max=Math.max(...per.map(p=>p.tot),1);
+  board.innerHTML=!have?`<div class="panel"><h2>ابدأ بأول سعر</h2><p class="note">ثلاث خطوات لكل غرض:</p><ol class="steps"><li>اضغط «افتح» تحت التطبيق، ننسخ اسم الغرض وتلصقه في البحث هناك.</li><li>خذ لقطة شاشة للمنتج وسعره.</li><li>ارجع واضغط «سجّل السعر» وأرفق اللقطة.</li></ol></div><div class="panel split"><h2>أوفر طريقة تشتري فيها</h2><p class="note">تظهر هنا أول ما تسجّل أسعار كل الأغراض.</p><div class="big">— <span style="font-size:20px">ر.س</span></div></div>`
+  :`<div class="panel"><h2>سلتك كاملة في كل تطبيق</h2><p class="note">${D.items.length} أغراض${V.fee?'، مع رسوم التوصيل اللي حددتها':''}.</p>
+   ${per.slice().sort((a,b)=>(a.miss-b.miss)||(a.tot-b.tot)).map(p=>`<div class="row ${one&&p===one?'best':''}"><div class="who"><span class="dot" style="background:${p.st.c}">${p.st.n[0]}</span>${p.st.n}</div><div class="track"><div class="fill" style="width:${(p.tot/max*100).toFixed(1)}%"></div></div><div class="val">${p.sub?fmt(p.tot)+' ر.س':'—'}<small class="${p.miss?'miss':''}">${p.miss?`ناقص ${p.miss} من ${D.items.length}`:(p.fee?`توصيل ${fmt(p.fee)}`:'بدون رسوم توصيل')}</small></div></div>`).join('')}</div>
+   <div class="panel split"><h2>أوفر طريقة تشتري فيها</h2>${best?`<p class="note">${best.used.length>1?`وزّع الطلب على ${best.used.length} تطبيقات`:'من تطبيق واحد'}${V.fee?'، محسوبة مع التوصيل':''}</p><div class="big">${fmt(best.tot)} <span style="font-size:20px">ر.س</span></div>${one&&one.tot-best.tot>.01?`<span class="save">توفّر ${fmt(one.tot-best.tot)} ر.س عن ${one.st.n}</span>`:one?`<span class="save">${one.st.n} الأوفر لكل السلة</span>`:''}
+   <ul class="plan">${best.used.map(s=>{const ps=best.pick.filter(p=>p.store===s),sub=ps.reduce((a,p)=>a+p.price,0),f=feeOf(s,sub);return`<li><span class="dot" style="background:${s.c}">${s.n[0]}</span><div><b>${s.n}</b><span>${ps.map(p=>esc(p.q)).join('، ')}</span></div><b>${fmt(sub+f)} ر.س</b></li>`}).join('')}</ul>`:`<p class="note">سجّل سعر كل غرض في تطبيق واحد على الأقل. باقي: ${R.filter(r=>!r.offers.some(Boolean)).map(r=>esc(r.q)).join('، ')}</p>`}</div>`;
+  stk.innerHTML=best?`<span>أوفر سلة (${best.used.map(s=>s.n).join(' + ')})</span><b>${fmt(best.tot)} ر.س</b>`:'';
+  const key={price:o=>o.price,unit:o=>(unitOf(o)||{v:1e9}).v,new:o=>-o.t}[V.sort];
+  items.innerHTML=R.map(r=>{const av=r.offers.filter(Boolean),min=av.length?Math.min(...av.map(o=>o.price)):0,mx=av.length?Math.max(...av.map(o=>o.price)):0,cheap=av.find(o=>o.price===min);
+    const sorted=[...av].sort((a,b)=>key(a)-key(b)),miss=STORES.filter(s=>!av.some(o=>o.store===s));
+    return `<div class="item"><div class="ihead"><h3>${esc(r.q)}</h3><p>${av.length?`الأرخص في <b>${cheap.store.n}</b> بـ <b>${fmt(min)} ر.س</b>${mx>min?`، والفرق ${fmt(mx-min)} ر.س`:''}`:'ما سجّلت سعر لهذا الغرض بعد'}</p></div>
+    <div class="shelf">${sorted.map(o=>{const u=unitOf(o),old=Date.now()-o.t>STALE;return `<article class="card ${av.length>1&&o.price===min?'cheap':''}"><div class="pic">${o.img?`<img src="${esc(o.img)}" alt="">`:`<div class="ph"><div><i>${o.store.n[0]}</i>بدون صورة</div></div>`}<span class="badge"><span class="dot" style="background:${o.store.c}">${o.store.n[0]}</span>${o.store.n}</span>${av.length>1&&o.price===min?'<span class="ribbon">الأرخص</span>':''}</div>
+      <div class="price"><span class="num">${fmt(o.price)}</span><span class="cur">ر.س</span></div>
+      <div class="meta"><span class="nm">${esc(o.name||r.q)}${o.qty?' · '+esc(o.qty):''}</span><div class="ln"><span>${u?fmt(u.v)+' ر.س / '+u.l:''}</span><span class="${old?'old':''}">${ago(o.t)}</span></div></div>
+      <div class="acts"><button class="btn ghost sm" data-open="${o.store.id}" data-q="${esc(r.q)}">افتح</button><button class="btn ghost sm" data-ed="${o.store.id}" data-q="${esc(r.q)}">تحديث</button></div></article>`}).join('')}
+      ${miss.map(s=>`<article class="card"><div class="pic"><div class="ph"><div><i>${s.n[0]}</i>${esc(r.q)} في ${s.n}</div></div><span class="badge"><span class="dot" style="background:${s.c}">${s.n[0]}</span>${s.n}</span></div>
+      <div class="price none"><span class="num">لم يُسجّل</span></div><div class="meta">افتح التطبيق وشوف السعر</div>
+      <div class="acts"><button class="btn sm" data-open="${s.id}" data-q="${esc(r.q)}">افتح ${s.n}</button><button class="btn ghost sm" data-ed="${s.id}" data-q="${esc(r.q)}">سجّل السعر</button></div></article>`).join('')}</div></div>`}).join('');
+}
+
+function setPrev(src){const p=$('prev');p.style.backgroundImage=src?`url("${src}")`:'';p.textContent=src?'':'اضغط لإضافة صورة المنتج (لقطة شاشة من التطبيق)'}
+function openEdit(sid,q){const st=STORES.find(s=>s.id===sid),cur=(D.prices[q]||{})[sid]||{};edit={sid,q};photo=cur.img||null;
+  $('eh').textContent=`${q} في ${st.n}`;$('ep').value=cur.price??'';$('eq').value=cur.qty||'';$('en').value=cur.name||'';$('del').hidden=!cur.price;setPrev(photo);$('dlg').showModal()}
+$('prev').addEventListener('click',()=>$('ph').click());
+$('ph').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,520/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.72);setPrev(photo);URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f);e.target.value=''});
+$('ef').addEventListener('submit',e=>{e.preventDefault();const p=num($('ep').value);if(!(p>0)){toast('اكتب السعر بالأرقام');return}
+  const {sid,q}=edit;D.prices[q]=D.prices[q]||{};D.prices[q][sid]={price:Math.round(p*100)/100,qty:$('eq').value.trim(),name:$('en').value.trim(),img:photo,t:Date.now()};
+  if(save()){$('dlg').close();render();toast('تم الحفظ')}});
+$('cancel').onclick=()=>$('dlg').close();
+$('del').onclick=()=>{const {sid,q}=edit;if(D.prices[q])delete D.prices[q][sid];save();$('dlg').close();render()};
+
+$('setBtn').onclick=()=>{$('fees').innerHTML='<div class="fr" style="font-size:13px;color:var(--mut)"><span></span><span>رسوم التوصيل</span><span>مجاني فوق</span></div>'+STORES.map(s=>{const f=D.fees[s.id]||{};return`<div class="fr"><span class="who"><span class="dot" style="background:${s.c}">${s.n[0]}</span>${s.n}</span><input inputmode="decimal" data-fee="${s.id}" value="${esc(f.fee??'')}" placeholder="0"><input inputmode="decimal" data-free="${s.id}" value="${esc(f.free??'')}" placeholder="—"></div>`}).join('');$('sdlg').showModal()};
+$('sf').addEventListener('submit',e=>{e.preventDefault();STORES.forEach(s=>{const a=num(document.querySelector(`[data-fee="${s.id}"]`).value),b=num(document.querySelector(`[data-free="${s.id}"]`).value);D.fees[s.id]={fee:isNaN(a)?'':a,free:isNaN(b)?'':b}});save();$('sdlg').close();render()});
+$('scancel').onclick=()=>$('sdlg').close();
+let wipeArm=0;$('wipe').onclick=e=>{if(Date.now()-wipeArm>3000){wipeArm=Date.now();e.target.textContent='اضغط مرة ثانية للتأكيد';return}D.prices={};save();$('sdlg').close();e.target.textContent='مسح كل الأسعار';render();toast('تم مسح الأسعار')};
+
+function add(txt){let parts=txt.split(/[،,+\n]/).map(s=>s.trim()).filter(Boolean);let ch=false;for(const p of parts)if(!D.items.includes(p)&&D.items.length<30){D.items.push(p);ch=true}if(ch){save();render()}}
+$('f').addEventListener('submit',e=>{e.preventDefault();add($('q').value);$('q').value='';$('q').blur()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rm!==undefined){D.items.splice(+b.dataset.rm,1);save();render()}
+  else if(b.dataset.open){const st=STORES.find(s=>s.id===b.dataset.open);openStore(st,b.dataset.q);toast(`نسخنا «${b.dataset.q}»، الصقه في بحث ${st.n}`)}
+  else if(b.dataset.ed){openEdit(b.dataset.ed,b.dataset.q)}
+  else if(b.dataset.s){V.sort=b.dataset.s;document.querySelectorAll('#sort button').forEach(x=>x.classList.toggle('on',x===b));render()}
+  else if(b.dataset.f){V.fee=+b.dataset.f;document.querySelectorAll('#fee button').forEach(x=>x.classList.toggle('on',x===b));render()}});
+render();
+}
+</script>
+</body>
+</html>

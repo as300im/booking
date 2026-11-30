@@ -1,0 +1,122 @@
+package sa.wafir.app;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.util.List;
+import java.util.Locale;
+
+public class MainActivity extends Activity {
+    private static final int PICK = 7;
+    private WebView web;
+    private ValueCallback<Uri[]> fileCb;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        web = new WebView(this);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if ("file".equals(u.getScheme())) return false;
+                openUri(u);
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try {
+                    startActivityForResult(p.createIntent(), PICK);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        if (state != null) web.restoreState(state);
+        else web.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void openUri(Uri u) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, u));
+        } catch (Exception ignored) { }
+    }
+
+    /** Called from the page: launches the store's installed app, or its Play Store listing. */
+    class Bridge {
+        @JavascriptInterface
+        public void openApp(String keywords, String query, String storeName) {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("item", query));
+            runOnUiThread(() -> {
+                PackageManager pm = getPackageManager();
+                Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+                List<ResolveInfo> apps = pm.queryIntentActivities(main, 0);
+                String[] kws = keywords.toLowerCase(Locale.ROOT).split(",");
+                for (ResolveInfo ri : apps) {
+                    String label = String.valueOf(ri.loadLabel(pm)).toLowerCase(Locale.ROOT);
+                    String pkg = ri.activityInfo.packageName.toLowerCase(Locale.ROOT);
+                    for (String k : kws) {
+                        k = k.trim();
+                        if (k.isEmpty()) continue;
+                        if (label.contains(k) || pkg.contains(k)) {
+                            Intent launch = pm.getLaunchIntentForPackage(ri.activityInfo.packageName);
+                            if (launch != null) {
+                                startActivity(launch);
+                                return;
+                            }
+                        }
+                    }
+                }
+                openUri(Uri.parse("https://play.google.com/store/search?c=apps&q=" + Uri.encode(storeName)));
+            });
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == PICK && fileCb != null) {
+            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            fileCb = null;
+        } else {
+            super.onActivityResult(req, res, data);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
+    }
+}
