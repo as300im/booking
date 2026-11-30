@@ -382,7 +382,7 @@ $('scancel').onclick=function(){closeModal('sdlg')};
 var wipeArm=0;$('wipe').onclick=function(e){if(Date.now()-wipeArm>3000){wipeArm=Date.now();e.target.textContent='اضغط مرة ثانية للتأكيد';return}D.prices={};save();closeModal('sdlg');e.target.textContent='مسح كل الأسعار';render();toast('تم مسح الأسعار')};
 
 /* ---------- list + toolbar ---------- */
-function add(txt){var parts=txt.split(/[،,+\n]/).map(function(s){return s.trim()}).filter(Boolean),ch=false;parts.forEach(function(p){if(D.items.indexOf(p)<0&&D.items.length<30){D.items.push(p);ch=true}});if(ch){save();render();ensurePics()}return ch}
+function add(txt){var parts=txt.split(/[،,+\n]/).map(function(s){return s.trim()}).filter(Boolean),ch=false;parts.forEach(function(p){if(D.items.indexOf(p)<0&&D.items.length<30){D.items.push(p);ch=true}});if(ch){save();render();if(!TEST)ensurePics()}return ch}
 $('f').addEventListener('submit',function(e){e.preventDefault();add($('q').value);$('q').value='';$('q').blur()});
 document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('button'):null;if(!b)return;var d=b.getAttribute.bind(b);
   if(d('data-rm')!=null){D.items.splice(+d('data-rm'),1);save();render()}
