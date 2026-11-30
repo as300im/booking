@@ -221,19 +221,27 @@ function offer(q,st){var p=(D.prices[q]||{})[st.id];if(!p||!isFinite(p.price))re
 function unitOf(o){var m=String(o.qty||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).match(/([\d.]+)\s*(كغ|كيلو|kg|لتر|ل|غ|جم|جرام|g|مل|ml|l|ltr|حبة|حبه)?/i);if(!m)return null;var n=+m[1],u=(m[2]||'حبة').toLowerCase();if(/كغ|كيلو|kg/.test(u)){n*=1000;u='غ'}else if(/لتر|^ل$|^l$|^ltr$/.test(u)){n*=1000;u='مل'}else if(/جم|جرام|^g$/.test(u))u='غ';else if(/ml/.test(u))u='مل';if(!n)return null;return (u==='غ'||u==='مل')?{v:o.price/(n/100),l:'100 '+u}:{v:o.price/n,l:'حبة'}}
 
 /* ---------- product images: Open Food Facts (free, open data) ---------- */
-var OFF='https://world.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&page_size=30&fields=product_name,product_name_ar,brands,quantity,image_front_small_url,image_front_url&search_terms=';
-var SA='&tagtype_0=countries&tag_contains_0=contains&tag_0=saudi-arabia';
+var FIELDS='&fields=product_name,product_name_ar,brands,quantity,image_front_small_url,image_front_url';
+var V2='https://world.openfoodfacts.org/api/v2/search?page_size=40&sort_by=unique_scans_n'+FIELDS;
+var TXT='https://world.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&page_size=30'+FIELDS+'&search_terms=';
+// Arabic item -> Open Food Facts category tag
+var CATG={cream:'creams',laban:'fermented-milk-drinks',milk:'milks',bread:'breads','toast bread':'sliced-breads',eggs:'eggs',cheese:'cheeses',yogurt:'yogurts',water:'waters',rice:'rices',sugar:'sugars',tea:'teas',coffee:'coffees',chicken:'chickens',tomato:'tomatoes',banana:'bananas',apple:'apples',oil:'vegetable-oils',butter:'butters',juice:'juices',pasta:'pastas',dates:'dates',honey:'honeys',hummus:'hummus',chips:'crisps',chocolate:'chocolates',biscuits:'biscuits',tissues:'tissues',noodles:'instant-noodles',tuna:'tunas',meat:'meats',ketchup:'ketchup',mayonnaise:'mayonnaises',flour:'flours',salt:'salts','milk powder':'milk-powders','ice cream':'ice-creams'};
 var offMem={},offWait={},offErr=[];
-function getJSON(url,ms){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',url,true);x.timeout=ms||15000;x.onload=function(){if(x.status>=200&&x.status<300){try{res(JSON.parse(x.responseText))}catch(e){rej(new Error('bad json: '+String(x.responseText).slice(0,80)))}}else rej(new Error('HTTP '+x.status+' '+String(x.responseText).slice(0,80)))};x.onerror=function(){rej(new Error('network'))};x.ontimeout=function(){rej(new Error('timeout'))};x.send()})}
+function getJSON(url,ms){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',url,true);x.timeout=ms||15000;x.onload=function(){if(x.status>=200&&x.status<300){try{res(JSON.parse(x.responseText))}catch(e){rej(new Error('bad json'))}}else rej(new Error('HTTP '+x.status))};x.onerror=function(){rej(new Error('network'))};x.ontimeout=function(){rej(new Error('timeout'))};x.send()})}
 function mapOff(j){var out=[],seen={};(j.products||[]).forEach(function(p){var th=p.image_front_small_url,im=p.image_front_url||th;if(!th||seen[th])return;seen[th]=1;out.push({img:im,th:th,name:p.product_name_ar||p.product_name||'',brand:(p.brands||'').split(',')[0],qty:p.quantity||''})});return out}
+function offUrls(q){
+  var k=q.replace(/^ال/,''),en=EN[q]||EN[k]||null,cat=en&&CATG[en],u=[];
+  if(cat){u.push(V2+'&categories_tags_en='+cat+'&countries_tags_en=saudi-arabia');u.push(V2+'&categories_tags_en='+cat)}
+  u.push(TXT+encodeURIComponent(q)+'&tagtype_0=countries&tag_contains_0=contains&tag_0=saudi-arabia');
+  if(en)u.push(TXT+encodeURIComponent(en));
+  return u;
+}
 function offSearch(q){
   if(offMem[q])return Promise.resolve(offMem[q]);
   if(offWait[q])return offWait[q];
-  var en=EN[q]||EN[q.replace(/^ال/,'')]||null,tries=[OFF+encodeURIComponent(q)+SA];
-  if(en){tries.push(OFF+encodeURIComponent(en)+SA);tries.push(OFF+encodeURIComponent(en))}else tries.push(OFF+encodeURIComponent(q));
-  var acc=[];
-  function step(i){if(i>=tries.length||acc.length>=8)return Promise.resolve(acc);return getJSON(tries[i]).then(function(j){mapOff(j).forEach(function(p){if(!acc.some(function(a){return a.th===p.th}))acc.push(p)});return step(i+1)},function(e){offErr.push((e&&e.message)||'err');return step(i+1)})}
-  offWait[q]=step(0).then(function(r){offMem[q]=r.slice(0,12);delete offWait[q];if(r.length&&!D.pics[q]){D.pics[q]=r[0].img;save();render()}return offMem[q]});
+  var tries=offUrls(q),acc=[];
+  function step(i){if(i>=tries.length||acc.length>=8)return Promise.resolve(acc);return getJSON(tries[i]).then(function(j){mapOff(j).forEach(function(p){if(!acc.some(function(a){return a.th===p.th}))acc.push(p)});return step(i+1)},function(e){offErr.push(((e&&e.message)||'err')+' @'+i);return step(i+1)})}
+  offWait[q]=step(0).then(function(r){delete offWait[q];if(r.length){offMem[q]=r.slice(0,12);if(!D.pics[q]){D.pics[q]=r[0].img;save();render()}}return r.slice(0,12)});
   return offWait[q];
 }
 function ensurePics(){D.items.forEach(function(q){if(!D.pics[q])offSearch(q)})}

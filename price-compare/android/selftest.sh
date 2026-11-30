@@ -2,6 +2,10 @@
 # Runs the in-app self test inside a real Android WebView (used by CI on an emulator).
 set -u
 adb install -r wafir.apk
+adb shell svc power stayon true
+adb shell input keyevent 224
+adb shell wm dismiss-keyguard
+adb shell input keyevent 82
 adb logcat -c
 adb shell am start -W -n sa.wafir.app/.MainActivity --ez selftest true
 for i in $(seq 1 90); do

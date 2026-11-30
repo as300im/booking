@@ -28,7 +28,7 @@ jobs:
         continue-on-error: true
         run: |
           for u in "https://world.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&page_size=2&fields=product_name,image_front_small_url&search_terms=milk" \
-                   "https://search.openfoodfacts.org/search?q=milk&page_size=2&fields=product_name,image_front_small_url" \
+                   "https://world.openfoodfacts.org/api/v2/search?page_size=2&sort_by=unique_scans_n&fields=product_name,image_front_small_url&categories_tags_en=creams&countries_tags_en=saudi-arabia" \
                    "https://world.openfoodfacts.org/api/v2/search?categories_tags_en=milks&page_size=2&fields=product_name,image_front_small_url"; do
             echo "== $u"; curl -s -m 20 -A "Mozilla/5.0 (Linux; Android 14; wv)" -D - "$u" | head -c 700; echo
           done
