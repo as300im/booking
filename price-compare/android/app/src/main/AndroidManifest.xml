@@ -30,6 +30,7 @@
         <service
             android:name=".PriceReaderService"
             android:exported="true"
+            android:process=":reader"
             android:label="@string/reader_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

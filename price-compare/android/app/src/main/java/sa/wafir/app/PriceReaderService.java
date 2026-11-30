@@ -2,11 +2,11 @@ package sa.wafir.app;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -19,7 +19,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -62,7 +64,8 @@ public class PriceReaderService extends AccessibilityService {
     static final Pattern P_ONLY_CUR = Pattern.compile("^\\s*" + CUR + "\\s*$", Pattern.CASE_INSENSITIVE);
     static final Pattern P_LETTERS = Pattern.compile("\\p{L}");
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Handler handler;
+    private final Handler main = new Handler(Looper.getMainLooper());
     private final Map<String, String> storeCache = new HashMap<>();
     private final Runnable scan = this::scanNow;
     private String ownClass = "";
@@ -82,7 +85,7 @@ public class PriceReaderService extends AccessibilityService {
         if (pkg.equals(getPackageName()) && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && e.getClassName() != null) {
             ownClass = e.getClassName().toString();
         }
-        if (resolve(pkg) == null) return;
+        if (handler == null || resolve(pkg) == null) return;
         handler.removeCallbacks(scan);
         handler.postDelayed(scan, 700);
     }
@@ -92,6 +95,9 @@ public class PriceReaderService extends AccessibilityService {
 
     @Override
     protected void onServiceConnected() {
+        HandlerThread t = new HandlerThread("wafir-reader");
+        t.start();
+        handler = new Handler(t.getLooper());
         Log.i(TAG, "reader connected");
     }
 
@@ -304,13 +310,14 @@ public class PriceReaderService extends AccessibilityService {
                             Log.w(TAG, "screenshot decode", ex);
                         }
                         Log.i(TAG, "screenshot " + (shot == null ? "null" : shot.getWidth() + "x" + shot.getHeight()));
-                        store(store, found, shot);
+                        final Bitmap s2 = shot;
+                        handler.post(() -> store(store, found, s2));
                     }
 
                     @Override
                     public void onFailure(int code) {
                         Log.w(TAG, "screenshot failed code=" + code);
-                        store(store, found, null);
+                        handler.post(() -> store(store, found, null));
                     }
                 });
                 return;
@@ -343,13 +350,15 @@ public class PriceReaderService extends AccessibilityService {
     }
 
     private synchronized void store(String store, List<Offer> found, Bitmap shot) {
-        SharedPreferences sp = getSharedPreferences(PREF, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
         String item = null;
-        if (store.equals(sp.getString("itemStore", "")) && now - sp.getLong("itemTime", 0) < 30 * 60 * 1000L) item = sp.getString("item", null);
+        try {
+            JSONObject it = new JSONObject(readFile(this, ITEM_FILE, "{}"));
+            if (store.equals(it.optString("store")) && now - it.optLong("t") < 30 * 60 * 1000L) item = it.optString("item", null);
+        } catch (Exception ignored) { }
         int added = 0;
         try {
-            JSONArray old = new JSONArray(sp.getString(KEY_CAPS, "[]"));
+            JSONArray old = new JSONArray(readFile(this, CAPS_FILE, "[]"));
             Map<String, JSONObject> byKey = new HashMap<>();
             List<JSONObject> list = new ArrayList<>();
             for (int i = 0; i < old.length(); i++) {
@@ -386,18 +395,47 @@ public class PriceReaderService extends AccessibilityService {
                         new File(img.substring(7)).delete();
                 }
             }
-            sp.edit().putString(KEY_CAPS, out.toString()).apply();
+            writeFile(this, CAPS_FILE, out.toString());
         } catch (Exception ex) {
             Log.w(TAG, "store", ex);
         }
         if (added > 0 && now - lastToast > 4000) {
             lastToast = now;
-            Toast.makeText(this, "وفّر: سجّلنا " + added + " منتج", Toast.LENGTH_SHORT).show();
+            final int n = added;
+            main.post(() -> Toast.makeText(this, "وفّر: سجّلنا " + n + " منتج", Toast.LENGTH_SHORT).show());
         }
     }
 
+    static final String CAPS_FILE = "caps.json", ITEM_FILE = "item.json";
+
+    static synchronized String readFile(Context ctx, String name, String def) {
+        File f = new File(ctx.getFilesDir(), name);
+        if (!f.exists()) return def;
+        try (FileInputStream in = new FileInputStream(f)) {
+            byte[] b = new byte[(int) f.length()];
+            int off = 0, r;
+            while (off < b.length && (r = in.read(b, off, b.length - off)) > 0) off += r;
+            return new String(b, 0, off, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    /** Atomic write (temp file + rename) so the app process never reads a half-written file. */
+    static synchronized void writeFile(Context ctx, String name, String data) {
+        File tmp = new File(ctx.getFilesDir(), name + ".tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(data.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return;
+        }
+        //noinspection ResultOfMethodCallIgnored
+        tmp.renameTo(new File(ctx.getFilesDir(), name));
+    }
+
     static void clearAll(Context ctx) {
-        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().remove(KEY_CAPS).apply();
+        //noinspection ResultOfMethodCallIgnored
+        new File(ctx.getFilesDir(), CAPS_FILE).delete();
         File dir = new File(ctx.getFilesDir(), "cap");
         File[] fs = dir.listFiles();
         if (fs != null) for (File f : fs) //noinspection ResultOfMethodCallIgnored

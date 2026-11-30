@@ -10,7 +10,6 @@ import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.content.SharedPreferences;
 import android.util.Log;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
@@ -83,9 +82,11 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface
         public void openApp(String keywords, String query, String storeName, String storeId) {
-            getSharedPreferences(PriceReaderService.PREF, MODE_PRIVATE).edit()
-                    .putString("item", query).putString("itemStore", storeId)
-                    .putLong("itemTime", System.currentTimeMillis()).apply();
+            try {
+                org.json.JSONObject it = new org.json.JSONObject();
+                it.put("item", query).put("store", storeId).put("t", System.currentTimeMillis());
+                PriceReaderService.writeFile(MainActivity.this, PriceReaderService.ITEM_FILE, it.toString());
+            } catch (Exception ignored) { }
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("item", query));
             runOnUiThread(() -> {
@@ -114,7 +115,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getCaptured() {
-            return getSharedPreferences(PriceReaderService.PREF, MODE_PRIVATE).getString(PriceReaderService.KEY_CAPS, "[]");
+            return PriceReaderService.readFile(MainActivity.this, PriceReaderService.CAPS_FILE, "[]");
         }
 
         @JavascriptInterface
