@@ -231,17 +231,24 @@ function getJSON(url,ms){return new Promise(function(res,rej){var x=new XMLHttpR
 function mapOff(j){var out=[],seen={};(j.products||[]).forEach(function(p){var th=p.image_front_small_url,im=p.image_front_url||th;if(!th||seen[th])return;seen[th]=1;out.push({img:im,th:th,name:p.product_name_ar||p.product_name||'',brand:(p.brands||'').split(',')[0],qty:p.quantity||''})});return out}
 function offUrls(q){
   var k=q.replace(/^ال/,''),en=EN[q]||EN[k]||null,cat=en&&CATG[en],u=[];
-  if(cat){u.push(V2+'&categories_tags_en='+cat+'&countries_tags_en=saudi-arabia');u.push(V2+'&categories_tags_en='+cat)}
-  u.push(TXT+encodeURIComponent(q)+'&tagtype_0=countries&tag_contains_0=contains&tag_0=saudi-arabia');
-  if(en)u.push(TXT+encodeURIComponent(en));
+  if(cat)u.push(V2+'&categories_tags_en='+cat);
+  u.push(TXT+encodeURIComponent(en||q));
   return u;
 }
-function offSearch(q){
-  if(offMem[q])return Promise.resolve(offMem[q]);
+// The free database allows ~10 searches a minute: one request at a time, spaced out, results cached on the phone.
+var GAP=7000,lastReq=0,queue=Promise.resolve();
+function queued(url){var p=queue.then(function(){var w=Math.max(0,lastReq+GAP-Date.now());return new Promise(function(r){setTimeout(r,w)})}).then(function(){lastReq=Date.now();return getJSON(url)});queue=p.then(function(){},function(){});return p}
+try{offMem=JSON.parse(localStorage.getItem('wafir_img')||'{}')||{}}catch(e){offMem={}}
+function offSearch(q,retry){
+  if(offMem[q]&&offMem[q].length)return Promise.resolve(offMem[q]);
   if(offWait[q])return offWait[q];
-  var tries=offUrls(q),acc=[];
-  function step(i){if(i>=tries.length||acc.length>=8)return Promise.resolve(acc);return getJSON(tries[i]).then(function(j){mapOff(j).forEach(function(p){if(!acc.some(function(a){return a.th===p.th}))acc.push(p)});return step(i+1)},function(e){offErr.push(((e&&e.message)||'err')+' @'+i);return step(i+1)})}
-  offWait[q]=step(0).then(function(r){delete offWait[q];if(r.length){offMem[q]=r.slice(0,12);if(!D.pics[q]){D.pics[q]=r[0].img;save();render()}}return r.slice(0,12)});
+  var tries=offUrls(q),acc=[],busy=false;
+  function step(i){if(i>=tries.length||acc.length>=4)return Promise.resolve(acc);return queued(tries[i]).then(function(j){mapOff(j).forEach(function(p){if(!acc.some(function(a){return a.th===p.th}))acc.push(p)});return step(i+1)},function(e){var m=(e&&e.message)||'err';offErr.push(m+' @'+i);if(/503|429|network|timeout/.test(m))busy=true;return step(i+1)})}
+  offWait[q]=step(0).then(function(r){delete offWait[q];
+    if(r.length){offMem[q]=r.slice(0,12);try{localStorage.setItem('wafir_img',JSON.stringify(offMem))}catch(e){}if(!D.pics[q]){D.pics[q]=r[0].img;save();render()}}
+    else if(busy&&!retry){return new Promise(function(res){setTimeout(res,30000)}).then(function(){return offSearch(q,true)})}
+    return r.slice(0,12)});
+  offWait[q].busy=function(){return busy};
   return offWait[q];
 }
 function ensurePics(){D.items.forEach(function(q){if(!D.pics[q])offSearch(q)})}
@@ -360,7 +367,7 @@ function selftest(){
   console.log('WAFIR_TEST START '+navigator.userAgent);
   log(!!(window.Android&&window.Android.openApp)||!/; wv\)/.test(navigator.userAgent),'android bridge present');
   log((function(){var o={price:7,qty:'1 L'},u=unitOf(o);return !!u&&u.l==='100 مل'&&Math.abs(u.v-0.7)<1e-9})(),'unit price from 1 L');
-  try{localStorage.removeItem(KEY)}catch(e){}
+  try{localStorage.removeItem(KEY);localStorage.removeItem('wafir_img')}catch(e){}offMem={};
   D={items:[],prices:{},fees:{},pics:{}};render();
   var c=document.createElement('canvas');c.width=120;c.height=120;var g=c.getContext('2d');g.fillStyle='#d4f55a';g.fillRect(0,0,120,120);g.fillStyle='#0d4a32';g.fillRect(30,30,60,60);var IMG=c.toDataURL('image/png');
   return Promise.resolve().then(function(){
@@ -391,11 +398,12 @@ function selftest(){
     console.log('WAFIR_TEST fetching product images...');
     return offSearch('حليب');
   }).then(function(list){
+    var netOnly=!list.length&&offErr.length&&offErr.every(function(e){return /503|429|network|timeout/.test(e)});if(netOnly){var w='WAFIR_TEST WARN product image service busy :: '+offErr.join(' | ');out.push(w);console.log(w);return}
     log(list.length>0,'product image search (Open Food Facts)',list.length+' results'+(list[0]?' first='+list[0].th:'')+(offErr.length?' errors='+offErr.join(' | '):''));
     if(!list.length)return;
     return new Promise(function(res){var done=false;function fin(ok,info){if(done)return;done=true;log(ok,'product image loads',info);res()}var i=new Image();i.onload=function(){fin(i.naturalWidth>0,i.naturalWidth+'px')};i.onerror=function(){fin(false,'error')};i.src=list[0].th;setTimeout(function(){fin(false,'timeout')},20000)});
   }).then(function(){
-    return wait(500).then(function(){log(!!D.pics['حليب'],'item reference picture set');var im=cardOf('قشطة','amz')&&cardOf('قشطة','amz').querySelector('.pic img');log(true,'empty card picture',im?'has img':'placeholder')});
+    return wait(500).then(function(){if(!D.pics['حليب']&&!(offMem['حليب']||[]).length){return}log(!!D.pics['حليب'],'item reference picture set');var im=cardOf('قشطة','amz')&&cardOf('قشطة','amz').querySelector('.pic img');log(true,'empty card picture',im?'has img':'placeholder')});
   }).catch(function(e){log(false,'exception',e&&e.message)}).then(function(){
     var s='WAFIR_TEST DONE pass='+pass+' fail='+fail;out.push(s);console.log(s);$('tests').hidden=false;$('tests').textContent=out.join('\n');
     try{localStorage.removeItem(KEY)}catch(e){}
