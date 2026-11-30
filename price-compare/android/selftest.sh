@@ -15,7 +15,7 @@ adb shell am start -W -n sa.wafir.app/.TestStoreActivity
 sleep 8
 adb shell input swipe 500 1200 500 900
 sleep 4
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE 'text="[^"]*"|class="[^"]*"|bounds="[^"]*"' | paste -sd' ' | sed 's/class=/\nclass=/g' | grep -v 'text="" ' | head -40
+timeout 40 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE 'text="[^"]*"|class="[^"]*"|bounds="[^"]*"' | paste -sd' ' | sed 's/class=/\nclass=/g' | grep -v 'text="" ' | head -40
 adb shell am start -W -n sa.wafir.app/.MainActivity --ez selftest true
 for i in $(seq 1 90); do
   adb logcat -d -s WAFIR:I | echo "--- reader log"; adb logcat -d -s WAFIR_READER:* | sed "s/^.*WAFIR_READER: /READER: /" | head -60
