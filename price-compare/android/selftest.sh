@@ -15,14 +15,18 @@ adb shell am start -W -n sa.wafir.app/.TestStoreActivity
 sleep 8
 adb shell input swipe 500 1200 500 900
 sleep 4
-adb logcat -d -s WAFIR_READER:* | tail -20
-adb shell am start -W -S -n sa.wafir.app/.MainActivity --ez selftest true
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE 'text="[^"]*"|class="[^"]*"|bounds="[^"]*"' | paste -sd' ' | sed 's/class=/\nclass=/g' | grep -v 'text="" ' | head -40
+adb shell am start -W -n sa.wafir.app/.MainActivity --ez selftest true
 for i in $(seq 1 90); do
-  adb logcat -d -s WAFIR:I | grep -q "WAFIR_TEST DONE" && break
+  adb logcat -d -s WAFIR:I | echo "--- reader log"; adb logcat -d -s WAFIR_READER:* | sed "s/^.*WAFIR_READER: /READER: /" | head -60
+adb shell settings get secure enabled_accessibility_services
+grep -q "WAFIR_TEST DONE" && break
   sleep 2
 done
 sleep 3
 adb exec-out screencap -p > "shot-$API.png"
 adb logcat -d -s WAFIR:I | grep "WAFIR_TEST" | sed 's/^.*WAFIR_TEST/WAFIR_TEST/' | tee "result-$API.txt"
 adb logcat -d | grep -iE "Uncaught|SyntaxError|FATAL EXCEPTION" | head -20
+echo "--- reader log"; adb logcat -d -s WAFIR_READER:* | sed "s/^.*WAFIR_READER: /READER: /" | head -60
+adb shell settings get secure enabled_accessibility_services
 grep -q "WAFIR_TEST DONE pass=[0-9]* fail=0" "result-$API.txt"

@@ -423,7 +423,7 @@ function selftest(){
       var api=+((navigator.userAgent.match(/Android (\d+)/)||[])[1]||0);
       if(api>=11)log(nin.some(function(x){return !!x.img}),'reader captured product pictures (Android 11+)');
       var k=cardOf('قشطة','ninja');log(!!k&&k.querySelector('.price .num').textContent==='5.75'&&!!k.querySelector('.auto'),'auto price shown on card',k?k.querySelector('.price').textContent:'none');
-      log(!!$('reader')&&!$('reader').hidden&&$('reader').className.indexOf(' on')>0,'reader status panel shows enabled');
+      var ron=null;try{ron=window.Android.isReaderOn()}catch(e){ron='err '+e.message}log(!!$('reader')&&!$('reader').hidden&&$('reader').className.indexOf(' on')>0,'reader status panel shows enabled','isReaderOn='+ron+' class='+$('reader').className+' hidden='+$('reader').hidden);
       if(api>=11){var im=k&&k.querySelector('.pic img');autoImg=im}
     }
     var pic=document.querySelector('.pic');log(pic.offsetHeight>50,'card picture box has height',pic.offsetHeight+'px, card '+pic.parentNode.offsetWidth+'px, window '+window.innerWidth+'px');

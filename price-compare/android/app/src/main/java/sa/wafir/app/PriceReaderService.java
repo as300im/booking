@@ -40,6 +40,7 @@ public class PriceReaderService extends AccessibilityService {
     static final String PREF = "wafir_reader";
     static final String KEY_CAPS = "caps";
     static final int MAX_CAPS = 300;
+    static boolean DEBUG = true;
 
     // id, latin keyword, arabic keyword
     static final String[][] STORES = {
@@ -254,6 +255,7 @@ public class PriceReaderService extends AccessibilityService {
             // 2) a price node: climb to the card that also holds a product name
             Double price = priceNode(n, t);
             if (price == null || price <= 0) continue;
+            if (DEBUG) Log.d(TAG, "price node '" + t + "' = " + price + " " + bounds(n).toShortString());
             AccessibilityNodeInfo card = n.getParent();
             for (int lvl = 0; card != null && lvl < 7; lvl++, card = card.getParent()) {
                 Rect r = bounds(card);
@@ -269,6 +271,7 @@ public class PriceReaderService extends AccessibilityService {
                     if (p != null) { min = Math.min(min, p); max = Math.max(max, p); continue; }
                     if (isName(st) && (name == null || st.length() > name.length())) name = st;
                 }
+                if (DEBUG) Log.d(TAG, "  lvl " + lvl + " " + card.getClassName() + " " + r.toShortString() + " name=" + name + " min=" + min);
                 if (name == null) continue;
                 if (seen.add(r.toShortString())) {
                     Offer o = new Offer();
@@ -300,12 +303,13 @@ public class PriceReaderService extends AccessibilityService {
                         } catch (Exception ex) {
                             Log.w(TAG, "screenshot decode", ex);
                         }
+                        Log.i(TAG, "screenshot " + (shot == null ? "null" : shot.getWidth() + "x" + shot.getHeight()));
                         store(store, found, shot);
                     }
 
                     @Override
                     public void onFailure(int code) {
-                        Log.w(TAG, "screenshot failed " + code);
+                        Log.w(TAG, "screenshot failed code=" + code);
                         store(store, found, null);
                     }
                 });
@@ -363,7 +367,8 @@ public class PriceReaderService extends AccessibilityService {
                 if (f.old > f.price + 0.001) o.put("o", Math.round(f.old * 100) / 100.0); else o.remove("o");
                 o.put("t", now);
                 if (item != null) o.put("q", item);
-                String img = saveCrop(shot, f.img != null ? f.img : null, key);
+                String img = saveCrop(shot, f.img, key);
+                if (DEBUG) Log.d(TAG, "saved " + f.name + " " + f.price + " img=" + (f.img == null ? "none" : f.img.toShortString()) + " -> " + img);
                 if (img != null) {
                     String prev = o.optString("img", "");
                     if (prev.startsWith("file://")) //noinspection ResultOfMethodCallIgnored
