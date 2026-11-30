@@ -24,7 +24,8 @@ adb shell am force-stop sa.wafir.app
 sleep 2
 adb shell am start -W -n sa.wafir.app/.MainActivity --ez selftest true
 for i in $(seq 1 150); do
-  adb logcat -d -s WAFIR:I | echo "--- app log"; adb logcat -d -s WAFIR:* chromium:* AndroidRuntime:E | tail -40
+  adb logcat -d -s WAFIR:I | echo "--- app log"; adb logcat -d -s WAFIR:* WAFIR_BRIDGE:* chromium:* AndroidRuntime:* ActivityManager:W | grep -v "WAFIR_TEST PASS" | tail -60
+adb shell ps -A 2>/dev/null | grep wafir || adb shell ps | grep wafir
 echo "--- reader log"; adb logcat -d -s WAFIR_READER:* | sed "s/^.*WAFIR_READER: /READER: /" | head -60
 adb shell settings get secure enabled_accessibility_services
 grep -q "WAFIR_TEST DONE" && break
@@ -34,7 +35,8 @@ sleep 3
 adb exec-out screencap -p > "$OUT/shot-$API.png"
 adb logcat -d -s WAFIR:I | grep "WAFIR_TEST" | sed 's/^.*WAFIR_TEST/WAFIR_TEST/' | tee "$OUT/result-$API.txt"
 adb logcat -d | grep -iE "Uncaught|SyntaxError|FATAL EXCEPTION" | head -20
-echo "--- app log"; adb logcat -d -s WAFIR:* chromium:* AndroidRuntime:E | tail -40
+echo "--- app log"; adb logcat -d -s WAFIR:* WAFIR_BRIDGE:* chromium:* AndroidRuntime:* ActivityManager:W | grep -v "WAFIR_TEST PASS" | tail -60
+adb shell ps -A 2>/dev/null | grep wafir || adb shell ps | grep wafir
 echo "--- reader log"; adb logcat -d -s WAFIR_READER:* | sed "s/^.*WAFIR_READER: /READER: /" | head -60
 adb shell settings get secure enabled_accessibility_services
 true

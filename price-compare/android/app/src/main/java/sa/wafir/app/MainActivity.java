@@ -115,6 +115,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getCaptured() {
+            Log.i("WAFIR_BRIDGE", "getCaptured");
             return PriceReaderService.readFile(MainActivity.this, PriceReaderService.CAPS_FILE, "[]");
         }
 
@@ -125,6 +126,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isReaderOn() {
+            Log.i("WAFIR_BRIDGE", "isReaderOn");
             String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
             return on != null && on.contains(getPackageName() + "/");
         }

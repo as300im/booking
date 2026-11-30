@@ -298,7 +298,7 @@ function picHTML(src,isPhoto,ref){return src?('<img class="'+(isPhoto?'photo':''
 function badge(s){return '<span class="badge"><span class="dot" style="background:'+s.c+'">'+s.n.charAt(0)+'</span>'+s.n+'</span>'}
 
 function render(){
-  loadCaps();renderReader();
+  if(TEST)console.log('WAFIR_STEP render');loadCaps();renderReader();if(TEST)console.log('WAFIR_STEP render-bridge-ok');
   $('list').innerHTML=D.items.map(function(q,i){return '<button type="button" class="chip" data-rm="'+i+'">'+esc(q)+'<span aria-hidden="true">×</span></button>'}).join('');
   var board=$('board'),items=$('items'),stk=$('stk');
   if(!D.items.length){board.innerHTML='';stk.innerHTML='';items.innerHTML='<div class="empty"><h3>قائمتك فاضية</h3><p>اكتب أغراضك فوق، مثل قشطة أو حليب.</p></div>';return}
@@ -346,7 +346,7 @@ document.addEventListener('click',function(e){var t=e.target;if(t.id==='capOn'){
 
 /* ---------- edit dialog ---------- */
 function setPrev(src){$('prev').innerHTML=src?'<img src="'+esc(src)+'" alt="" onerror="this.style.display=\'none\'">':'<span>اختر صورة من المقترحات تحت، أو أرفق لقطة شاشة من التطبيق</span>'}
-function showSugg(q){
+function showSugg(q){if(TEST)console.log('WAFIR_STEP showSugg');
   var box=$('sugg');box.innerHTML='';$('sgt').textContent='نجيب صور مقترحة…';
   offSearch(q).then(function(list){
     if(!edit||edit.q!==q)return;
@@ -357,9 +357,9 @@ function showSugg(q){
 }
 function openModal(id){$(id).hidden=false;document.body.style.overflow='hidden'}
 function closeModal(id){$(id).hidden=true;document.body.style.overflow=''}
-function openEdit(sid,q){var st=storeById(sid),cur=(D.prices[q]||{})[sid]||{};edit={sid:sid,q:q};photo=cur.img||null;
+function openEdit(sid,q){if(TEST)console.log('WAFIR_STEP openEdit');var st=storeById(sid),cur=(D.prices[q]||{})[sid]||{};edit={sid:sid,q:q};photo=cur.img||null;
   $('eh').textContent=q+' في '+st.n;$('ep').value=cur.price!=null?cur.price:'';$('eq').value=cur.qty||'';$('en').value=cur.name||'';$('del').style.display=cur.price!=null?'':'none';setPrev(photo);showCaps(q,sid);openModal('dlg');showSugg(q)}
-function showCaps(q,sid){var st=storeById(sid),list=capsFor(q,sid);if(!list.length)list=CAPS.filter(function(c){return c.s===sid}).slice(0,8);
+function showCaps(q,sid){if(TEST)console.log('WAFIR_STEP showCaps');var st=storeById(sid),list=capsFor(q,sid);if(!list.length)list=CAPS.filter(function(c){return c.s===sid}).slice(0,8);
   $('capbox').hidden=!list.length;if(!list.length)return;
   $('capt').textContent='منتجات قرأناها من شاشة '+st.n+'، اضغط لاختيار المنتج الصحيح';
   $('caps').innerHTML=list.slice(0,10).map(function(c,i){return '<button type="button" data-cap="'+i+'">'+(c.img?'<img src="'+esc(c.img)+'" alt="">':'')+'<span>'+esc(c.n)+'</span><b>'+fmt(c.p)+' ر.س</b></button>'}).join('');
@@ -398,7 +398,7 @@ function selftest(){
   function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
   function click(sel){var el=document.querySelector(sel);if(!el)throw new Error('missing '+sel);el.click()}
   function cardOf(q,sid){var items=document.querySelectorAll('.item');for(var i=0;i<items.length;i++)if(items[i].querySelector('h3').textContent===q)return items[i].querySelector('[data-card="'+sid+'"]');return null}
-  function record(q,sid,price,qty,img){click('[data-ed="'+sid+'"][data-q="'+q+'"]');if($('dlg').hidden)throw new Error('dialog did not open');$('ep').value=price;$('eq').value=qty;$('en').value=q+' اختبار';photo=img;$('ef').querySelector('button[type=submit]').click()}
+  function record(q,sid,price,qty,img){console.log('WAFIR_STEP record '+q+' '+sid);click('[data-ed="'+sid+'"][data-q="'+q+'"]');if($('dlg').hidden)throw new Error('dialog did not open');$('ep').value=price;$('eq').value=qty;$('en').value=q+' اختبار';photo=img;$('ef').querySelector('button[type=submit]').click()}
   console.log('WAFIR_TEST START '+navigator.userAgent);
   log(!!(window.Android&&window.Android.openApp)||!/; wv\)/.test(navigator.userAgent),'android bridge present');
   log((function(){var o={price:7,qty:'1 L'},u=unitOf(o);return !!u&&u.l==='100 مل'&&Math.abs(u.v-0.7)<1e-9})(),'unit price from 1 L');
