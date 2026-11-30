@@ -24,6 +24,14 @@ jobs:
           gradle-version: '8.9'
       - name: Build APK
         run: gradle -p price-compare/android assembleDebug --no-daemon
+      - name: Check product image service
+        continue-on-error: true
+        run: |
+          for u in "https://world.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&page_size=2&fields=product_name,image_front_small_url&search_terms=milk" \
+                   "https://search.openfoodfacts.org/search?q=milk&page_size=2&fields=product_name,image_front_small_url" \
+                   "https://world.openfoodfacts.org/api/v2/search?categories_tags_en=milks&page_size=2&fields=product_name,image_front_small_url"; do
+            echo "== $u"; curl -s -m 20 -A "Mozilla/5.0 (Linux; Android 14; wv)" -D - "$u" | head -c 700; echo
+          done
       - name: Rename APK
         run: cp price-compare/android/app/build/outputs/apk/debug/app-debug.apk wafir.apk
       - uses: actions/upload-artifact@v4

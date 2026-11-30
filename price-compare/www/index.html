@@ -70,7 +70,7 @@ h1{font-size:28px;font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:16px 
 .shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-gap:14px}
 .card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
 .card.cheap{border:2px solid var(--tag)}
-.pic{position:relative;height:0;padding-top:100%;background:#fff;overflow:hidden;border-bottom:1px solid var(--line)}
+.pic{position:relative;height:0;padding-top:100%;flex:none;background:#fff;overflow:hidden;border-bottom:1px solid var(--line)}
 .pic img,.pic .ph{position:absolute;top:0;left:0;width:100%;height:100%}
 .pic img{object-fit:contain;padding:10px}
 .pic img.photo{object-fit:cover;padding:0}
@@ -115,6 +115,7 @@ h1{font-size:28px;font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:16px 
 .toast{position:fixed;left:16px;right:16px;bottom:80px;margin:0 auto;max-width:420px;background:#0c1f17;color:#fff;padding:10px 16px;border-radius:14px;font-size:15px;z-index:60;text-align:center}
 .foot{color:var(--mut);font-size:14px;padding:24px 0 90px;border-top:1px solid var(--line)}
 .sticky{display:none}
+@supports (aspect-ratio:1/1){.pic{height:auto;padding-top:0;aspect-ratio:1/1}}
 #tests{white-space:pre-wrap;font:13px monospace;direction:ltr;text-align:left;background:#000;color:#9f9;padding:12px}
 @media(max-width:1000px){.shelf{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;padding-bottom:8px}.shelf .card{flex:0 0 42%;margin-left:14px;scroll-snap-align:start}}
 @media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}}
@@ -222,8 +223,8 @@ function unitOf(o){var m=String(o.qty||'').replace(/[٠-٩]/g,function(d){return
 /* ---------- product images: Open Food Facts (free, open data) ---------- */
 var OFF='https://world.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&page_size=30&fields=product_name,product_name_ar,brands,quantity,image_front_small_url,image_front_url&search_terms=';
 var SA='&tagtype_0=countries&tag_contains_0=contains&tag_0=saudi-arabia';
-var offMem={},offWait={};
-function getJSON(url,ms){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',url,true);x.timeout=ms||15000;x.onload=function(){if(x.status>=200&&x.status<300){try{res(JSON.parse(x.responseText))}catch(e){rej(e)}}else rej(new Error('HTTP '+x.status))};x.onerror=function(){rej(new Error('network'))};x.ontimeout=function(){rej(new Error('timeout'))};x.send()})}
+var offMem={},offWait={},offErr=[];
+function getJSON(url,ms){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',url,true);x.timeout=ms||15000;x.onload=function(){if(x.status>=200&&x.status<300){try{res(JSON.parse(x.responseText))}catch(e){rej(new Error('bad json: '+String(x.responseText).slice(0,80)))}}else rej(new Error('HTTP '+x.status+' '+String(x.responseText).slice(0,80)))};x.onerror=function(){rej(new Error('network'))};x.ontimeout=function(){rej(new Error('timeout'))};x.send()})}
 function mapOff(j){var out=[],seen={};(j.products||[]).forEach(function(p){var th=p.image_front_small_url,im=p.image_front_url||th;if(!th||seen[th])return;seen[th]=1;out.push({img:im,th:th,name:p.product_name_ar||p.product_name||'',brand:(p.brands||'').split(',')[0],qty:p.quantity||''})});return out}
 function offSearch(q){
   if(offMem[q])return Promise.resolve(offMem[q]);
@@ -231,7 +232,7 @@ function offSearch(q){
   var en=EN[q]||EN[q.replace(/^ال/,'')]||null,tries=[OFF+encodeURIComponent(q)+SA];
   if(en){tries.push(OFF+encodeURIComponent(en)+SA);tries.push(OFF+encodeURIComponent(en))}else tries.push(OFF+encodeURIComponent(q));
   var acc=[];
-  function step(i){if(i>=tries.length||acc.length>=8)return Promise.resolve(acc);return getJSON(tries[i]).then(function(j){mapOff(j).forEach(function(p){if(!acc.some(function(a){return a.th===p.th}))acc.push(p)});return step(i+1)},function(){return step(i+1)})}
+  function step(i){if(i>=tries.length||acc.length>=8)return Promise.resolve(acc);return getJSON(tries[i]).then(function(j){mapOff(j).forEach(function(p){if(!acc.some(function(a){return a.th===p.th}))acc.push(p)});return step(i+1)},function(e){offErr.push((e&&e.message)||'err');return step(i+1)})}
   offWait[q]=step(0).then(function(r){offMem[q]=r.slice(0,12);delete offWait[q];if(r.length&&!D.pics[q]){D.pics[q]=r[0].img;save();render()}return offMem[q]});
   return offWait[q];
 }
@@ -361,7 +362,7 @@ function selftest(){
     log(D.items.length===3,'add 3 items',D.items.join('|'));
     log(document.querySelectorAll('.item').length===3,'3 item sections');
     log(document.querySelectorAll('.card').length===15,'5 cards per item',String(document.querySelectorAll('.card').length));
-    var pic=document.querySelector('.pic');log(pic.offsetHeight>50,'card picture box has height',pic.offsetHeight+'px');
+    var pic=document.querySelector('.pic');log(pic.offsetHeight>50,'card picture box has height',pic.offsetHeight+'px, card '+pic.parentNode.offsetWidth+'px, window '+window.innerWidth+'px');
     record('قشطة','keeta','5.75','170 غ',IMG);record('قشطة','ninja','٦٫٥٠','170 غ',null);
     record('لبن','ninja','6.95','1 لتر',IMG);record('حليب','amz','5.95','1 لتر',IMG);record('حليب','ninja','6.25','1 لتر',null);
     log(getComputedStyle($('dlg')).display==='none','dialog closes after save');
@@ -382,7 +383,7 @@ function selftest(){
     console.log('WAFIR_TEST fetching product images...');
     return offSearch('حليب');
   }).then(function(list){
-    log(list.length>0,'product image search (Open Food Facts)',list.length+' results'+(list[0]?' first='+list[0].th:''));
+    log(list.length>0,'product image search (Open Food Facts)',list.length+' results'+(list[0]?' first='+list[0].th:'')+(offErr.length?' errors='+offErr.join(' | '):''));
     if(!list.length)return;
     return new Promise(function(res){var done=false;function fin(ok,info){if(done)return;done=true;log(ok,'product image loads',info);res()}var i=new Image();i.onload=function(){fin(i.naturalWidth>0,i.naturalWidth+'px')};i.onerror=function(){fin(false,'error')};i.src=list[0].th;setTimeout(function(){fin(false,'timeout')},20000)});
   }).then(function(){
@@ -394,7 +395,7 @@ function selftest(){
 }
 
 load();render();
-if(TEST)setTimeout(selftest,300);else ensurePics();
+if(TEST){var tries=0;(function go(){if(window.innerWidth>0||tries++>50)selftest();else setTimeout(go,200)})()}else ensurePics();
 })();
 </script>
 </body>
