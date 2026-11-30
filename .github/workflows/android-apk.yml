@@ -30,6 +30,50 @@ jobs:
         with:
           name: wafir-apk
           path: wafir.apk
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 30, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: wafir-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run self test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API: ${{ matrix.api }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash price-compare/android/selftest.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-api${{ matrix.api }}
+          path: |
+            shot-*.png
+            result-*.txt
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wafir-apk
       - name: Publish download link
         uses: softprops/action-gh-release@v2
         with:
@@ -39,4 +83,5 @@ jobs:
           files: wafir.apk
           body: |
             حمّل ملف wafir.apk على جوال أندرويد وثبّته (اسمح بالتثبيت من مصادر غير معروفة).
+            تم اختباره تلقائياً على أندرويد 8 و 11 و 14 قبل النشر.
             Build from commit ${{ github.sha }}.
