@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setAllowUniversalAccessFromFileURLs(true);
         web.addJavascriptInterface(new Bridge(), "Android");
+        if (readerOn()) web.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -70,6 +71,11 @@ public class MainActivity extends Activity {
         if (state != null) web.restoreState(state);
         else web.loadUrl("file:///android_asset/index.html"
                 + (getIntent().getBooleanExtra("selftest", false) ? "#selftest" : ""));
+    }
+
+    private boolean readerOn() {
+        String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return on != null && on.contains(getPackageName() + "/");
     }
 
     private void openUri(Uri u) {
@@ -115,7 +121,6 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getCaptured() {
-            Log.i("WAFIR_BRIDGE", "getCaptured");
             return PriceReaderService.readFile(MainActivity.this, PriceReaderService.CAPS_FILE, "[]");
         }
 
@@ -126,9 +131,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isReaderOn() {
-            Log.i("WAFIR_BRIDGE", "isReaderOn");
-            String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            return on != null && on.contains(getPackageName() + "/");
+            return readerOn();
         }
 
         @JavascriptInterface
@@ -144,6 +147,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Our own page never needs to be read by the price reader; keeping it out of the
+        // accessibility tree while the reader is on stops Android from snapshotting the WebView.
+        if (web != null) web.setImportantForAccessibility(readerOn()
+                ? android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                : android.view.View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         if (web != null) web.evaluateJavascript("window.wafirResume&&window.wafirResume()", null);
     }
 

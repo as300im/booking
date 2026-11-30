@@ -22,6 +22,9 @@ sleep 4
 timeout 40 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE 'text="[^"]*"|class="[^"]*"|bounds="[^"]*"' | paste -sd' ' | sed 's/class=/\nclass=/g' | grep -v 'text="" ' | head -40
 adb shell am force-stop sa.wafir.app
 sleep 2
+adb shell settings put secure enabled_accessibility_services sa.wafir.app/sa.wafir.app.PriceReaderService
+adb shell settings put secure accessibility_enabled 1
+sleep 2
 adb shell am start -W -n sa.wafir.app/.MainActivity --ez selftest true
 for i in $(seq 1 150); do
   adb logcat -d -s WAFIR:I | echo "--- app log"; adb logcat -d -s WAFIR:* WAFIR_BRIDGE:* chromium:* AndroidRuntime:* ActivityManager:W | grep -v "WAFIR_TEST PASS" | tail -60
