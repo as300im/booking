@@ -41,6 +41,11 @@ public class MainActivity extends Activity {
         if (readerOn()) web.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public void onPageFinished(WebView v, String url) {
+                pushState(true);
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 if ("file".equals(u.getScheme())) return false;
@@ -71,6 +76,36 @@ public class MainActivity extends Activity {
         if (state != null) web.restoreState(state);
         else web.loadUrl("file:///android_asset/index.html"
                 + (getIntent().getBooleanExtra("selftest", false) ? "#selftest" : ""));
+    }
+
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private long lastCapsStamp = -1;
+    private Boolean lastOn = null;
+    private final Runnable poll = new Runnable() {
+        @Override
+        public void run() {
+            pushState(false);
+            ui.postDelayed(this, 2000);
+        }
+    };
+
+    /** Sends captured products and reader status to the page (never the other way round, so the page never blocks). */
+    private void pushState(boolean force) {
+        if (web == null) return;
+        java.io.File f = new java.io.File(getFilesDir(), PriceReaderService.CAPS_FILE);
+        long stamp = f.exists() ? f.lastModified() + f.length() : 0;
+        boolean on = readerOn();
+        if (!force && stamp == lastCapsStamp && lastOn != null && lastOn == on) return;
+        lastCapsStamp = stamp;
+        lastOn = on;
+        String caps = PriceReaderService.readFile(this, PriceReaderService.CAPS_FILE, "[]");
+        web.evaluateJavascript("window.wafirState&&window.wafirState(" + org.json.JSONObject.quote(caps) + "," + on + ")", null);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        ui.removeCallbacks(poll);
     }
 
     private boolean readerOn() {
@@ -127,6 +162,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void clearCaptured() {
             PriceReaderService.clearAll(MainActivity.this);
+            runOnUiThread(() -> pushState(true));
         }
 
         @JavascriptInterface
@@ -152,7 +188,8 @@ public class MainActivity extends Activity {
         if (web != null) web.setImportantForAccessibility(readerOn()
                 ? android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 : android.view.View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-        if (web != null) web.evaluateJavascript("window.wafirResume&&window.wafirResume()", null);
+        ui.removeCallbacks(poll);
+        ui.post(poll);
     }
 
     @Override

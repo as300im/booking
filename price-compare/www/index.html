@@ -228,8 +228,10 @@ var V={sort:'price',fee:1},edit=null,photo=null;
 
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},2600)}
 function feeOf(st,sub){var f=D.fees[st.id]||{};var fee=+f.fee||0,free=+f.free||0;return V.fee&&!(free&&sub>=free)?fee:0}
-var NATIVE=!!(window.Android&&window.Android.getCaptured),CAPS=[];
-function loadCaps(){if(!NATIVE)return CAPS=[];try{CAPS=JSON.parse(window.Android.getCaptured())||[]}catch(e){CAPS=[]}return CAPS}
+var NATIVE=!!(window.Android&&window.Android.openReaderSettings),CAPS=[],READER_ON=null,GOT_STATE=false;
+// The Android side pushes captured products and reader status here; the page never calls Android synchronously.
+window.wafirState=function(json,on){try{CAPS=JSON.parse(json)||[]}catch(e){CAPS=[]}READER_ON=!!on;GOT_STATE=true;if(window.__wafirReady)render()};
+function loadCaps(){return CAPS}
 function nrm(s){return String(s||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/(^|\s)ال/g,'$1')}
 function matchItem(q,c){if(c.q===q)return true;var n=nrm(c.n),w=nrm(q).split(/\s+/).filter(Boolean);if(w.length&&w.every(function(x){return n.indexOf(x)>=0}))return true;var en=EN[q]||EN[q.replace(/^ال/,'')];return !!en&&(' '+n+' ').indexOf(en)>=0}
 function capsFor(q,sid){return CAPS.filter(function(c){return c.s===sid&&isFinite(c.p)&&c.p>0&&matchItem(q,c)}).sort(function(a,b){return a.p-b.p})}
@@ -335,13 +337,12 @@ function render(){
     return '<div class="item"><div class="ihead"><h3>'+qa+'</h3><p>'+(av.length?('الأرخص في <b>'+cheap.store.n+'</b> بـ <b>'+fmt(min)+' ر.س</b>'+(mx>min?('، والفرق '+fmt(mx-min)+' ر.س'):'')):'ما سجّلت سعر لهذا الغرض بعد')+'</p></div><div class="shelf">'+cards+empties+'</div></div>'}).join('');
 }
 
-function renderReader(){var el=$('reader');if(!NATIVE||!window.Android.isReaderOn){el.hidden=true;return}
-  var on=false;try{on=window.Android.isReaderOn()}catch(e){}
+function renderReader(){var el=$('reader');if(!NATIVE||READER_ON===null){el.hidden=true;return}
+  var on=READER_ON;
   el.hidden=false;el.className='panel reader'+(on?' on':'');
   el.innerHTML=on?('<p><b>القراءة التلقائية شغالة.</b> اضغط «افتح» تحت أي تطبيق وابحث هناك، والأسعار تنضاف هنا لحالها. ملتقط: '+CAPS.length+' منتج.</p><button type="button" class="btn ghost sm" id="capClear">مسح الملتقط</button>')
    :('<p><b>خلّ وفّر يجيب الأسعار لحاله.</b> فعّل «وفّر: قراءة الأسعار» من الإعدادات، وبعدها كل ما تتصفح نينجا أو كيتا أو أمازون، نقرأ الأسعار والصور من شاشتك ونحطها هنا. ما نقرأ أي تطبيق ثاني، والبيانات تبقى في جوالك.</p><button type="button" class="btn" id="capOn">تفعيل القراءة التلقائية</button>');
 }
-window.wafirResume=function(){render()};
 document.addEventListener('click',function(e){var t=e.target;if(t.id==='capOn'){window.Android.openReaderSettings();toast('اختر «وفّر: قراءة الأسعار» وفعّله')}else if(t.id==='capClear'){if(t.getAttribute('data-arm')){window.Android.clearCaptured();render();toast('تم مسح الملتقط')}else{t.setAttribute('data-arm','1');t.textContent='اضغط مرة ثانية للتأكيد'}}});
 
 /* ---------- edit dialog ---------- */
@@ -423,7 +424,7 @@ function selftest(){
       var api=+((navigator.userAgent.match(/Android (\d+)/)||[])[1]||0);
       if(api>=11)log(nin.some(function(x){return !!x.img}),'reader captured product pictures (Android 11+)');
       var k=cardOf('قشطة','ninja');log(!!k&&k.querySelector('.price .num').textContent==='5.75'&&!!k.querySelector('.auto'),'auto price shown on card',k?k.querySelector('.price').textContent:'none');
-      var ron=null;try{ron=window.Android.isReaderOn()}catch(e){ron='err '+e.message}log(!!$('reader')&&!$('reader').hidden&&$('reader').className.indexOf(ron===true?' on':'reader')>0,'reader status panel shown','isReaderOn='+ron+' class='+$('reader').className);
+      var ron=READER_ON;log(!!$('reader')&&!$('reader').hidden&&$('reader').className.indexOf(ron===true?' on':'reader')>0,'reader status panel shown','isReaderOn='+ron+' class='+$('reader').className);
       if(api>=11){var im=k&&k.querySelector('.pic img');autoImg=im}
     }
     var pic=document.querySelector('.pic');log(pic.offsetHeight>50,'card picture box has height',pic.offsetHeight+'px, card '+pic.parentNode.offsetWidth+'px, window '+window.innerWidth+'px');
@@ -460,8 +461,8 @@ function selftest(){
   });
 }
 
-load();render();
-if(TEST){var tries=0;(function go(){if(window.innerWidth>0||tries++>50)selftest();else setTimeout(go,200)})()}else ensurePics();
+load();render();window.__wafirReady=true;
+if(TEST){var tries=0;(function go(){if((window.innerWidth>0&&(GOT_STATE||!NATIVE))||tries++>60)selftest();else setTimeout(go,200)})()}else ensurePics();
 })();
 </script>
 </body>
