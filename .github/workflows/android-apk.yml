@@ -59,7 +59,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Run self test on emulator
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 12
         uses: reactivecircus/android-emulator-runner@v2
         env:
           API: ${{ matrix.api }}
@@ -72,8 +72,8 @@ jobs:
           script: bash price-compare/android/selftest.sh
       - name: Check self test result
         run: |
-          cat result-${{ matrix.api }}.txt
-          grep -q "WAFIR_TEST DONE pass=[0-9]* fail=0" result-${{ matrix.api }}.txt
+          cat result-*.txt
+          grep -q "WAFIR_TEST DONE pass=[0-9]* fail=0" result-*.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

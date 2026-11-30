@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs the in-app self test inside a real Android WebView (used by CI on an emulator).
 set -u
+API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+echo "API level $API"
 adb install -r wafir.apk
 adb shell svc power stayon true
 adb shell input keyevent 224
@@ -18,7 +20,8 @@ sleep 4
 timeout 40 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 20 adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -oE 'text="[^"]*"|class="[^"]*"|bounds="[^"]*"' | paste -sd' ' | sed 's/class=/\nclass=/g' | grep -v 'text="" ' | head -40
 adb shell am start -W -n sa.wafir.app/.MainActivity --ez selftest true
 for i in $(seq 1 150); do
-  adb logcat -d -s WAFIR:I | echo "--- reader log"; adb logcat -d -s WAFIR_READER:* | sed "s/^.*WAFIR_READER: /READER: /" | head -60
+  adb logcat -d -s WAFIR:I | echo "--- app log"; adb logcat -d -s WAFIR:* chromium:* AndroidRuntime:E | tail -40
+echo "--- reader log"; adb logcat -d -s WAFIR_READER:* | sed "s/^.*WAFIR_READER: /READER: /" | head -60
 adb shell settings get secure enabled_accessibility_services
 grep -q "WAFIR_TEST DONE" && break
   sleep 2
@@ -27,6 +30,7 @@ sleep 3
 adb exec-out screencap -p > "shot-$API.png"
 adb logcat -d -s WAFIR:I | grep "WAFIR_TEST" | sed 's/^.*WAFIR_TEST/WAFIR_TEST/' | tee "result-$API.txt"
 adb logcat -d | grep -iE "Uncaught|SyntaxError|FATAL EXCEPTION" | head -20
+echo "--- app log"; adb logcat -d -s WAFIR:* chromium:* AndroidRuntime:E | tail -40
 echo "--- reader log"; adb logcat -d -s WAFIR_READER:* | sed "s/^.*WAFIR_READER: /READER: /" | head -60
 adb shell settings get secure enabled_accessibility_services
 true
