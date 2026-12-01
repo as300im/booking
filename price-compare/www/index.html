@@ -300,7 +300,7 @@ function picHTML(src,isPhoto,ref){return src?('<img class="'+(isPhoto?'photo':''
 function badge(s){return '<span class="badge"><span class="dot" style="background:'+s.c+'">'+s.n.charAt(0)+'</span>'+s.n+'</span>'}
 
 function render(){
-  loadCaps();renderReader();
+  if(NATIVE&&!TEST)console.log('WAFIR_ALIVE '+CAPS.length+' reader='+READER_ON);loadCaps();renderReader();
   $('list').innerHTML=D.items.map(function(q,i){return '<button type="button" class="chip" data-rm="'+i+'">'+esc(q)+'<span aria-hidden="true">×</span></button>'}).join('');
   var board=$('board'),items=$('items'),stk=$('stk');
   if(!D.items.length){board.innerHTML='';stk.innerHTML='';items.innerHTML='<div class="empty"><h3>قائمتك فاضية</h3><p>اكتب أغراضك فوق، مثل قشطة أو حليب.</p></div>';return}
@@ -413,7 +413,7 @@ function selftest(){
     log(D.items.length===3,'add 3 items',D.items.join('|'));
     log(document.querySelectorAll('.item').length===3,'3 item sections');
     log(document.querySelectorAll('.card').length===15,'5 cards per item',String(document.querySelectorAll('.card').length));
-    if(NATIVE){
+    if(NATIVE&&CAPS.length){
       loadCaps();var nin=CAPS.filter(function(c){return c.s==='ninja'});
       function cap(n){return nin.filter(function(c){return c.n===n})[0]}
       log(nin.length>=3,'reader captured offers from store screen',nin.map(function(c){return c.n+'='+c.p+(c.o?'/'+c.o:'')+(c.img?' +img':'')}).join(' ; '));

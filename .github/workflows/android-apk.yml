@@ -73,7 +73,8 @@ jobs:
       - name: Check self test result
         run: |
           cat result-*.txt
-          grep -q "WAFIR_TEST DONE pass=[0-9]* fail=0" result-*.txt
+          grep -q "WAFIR_TEST \[app\] DONE pass=[0-9]* fail=0" result-*.txt
+          grep -q "WAFIR_TEST \[reader\] DONE pass=[0-9]* fail=0" result-*.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
