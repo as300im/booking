@@ -17,7 +17,7 @@ export default function Lesson({ id }) {
   const [reading, setReading] = useState(false);
   const readingRef = useRef(0);
   if (!found) return null;
-  const { subject, lesson } = found;
+  const { subject, lesson, grade } = found;
   const pr = state.progress.lessons[id];
 
   const readAll = async () => {
@@ -73,7 +73,7 @@ export default function Lesson({ id }) {
         </div>
       )}
 
-      {tab === 'videos' && <VideoPanel subject={subject} lesson={lesson} />}
+      {tab === 'videos' && <VideoPanel subject={subject} lesson={lesson} grade={grade} />}
 
       {tab === 'ask' && (
         <div className="stack">

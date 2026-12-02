@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { useNav, TopBar, MascotSays, Stars, SpeakButton, fireConfetti } from '../components/ui.jsx';
 import { takePhoto, pickPhoto } from '../lib/media.js';
-import { analyzeHomework, hasAi } from '../lib/ai.js';
+import { analyzeHomework, explainPage, hasAi } from '../lib/ai.js';
 import { fmtDigits, num } from '../lib/arabic.js';
 import { speak } from '../lib/speech.js';
 import { sfx } from '../lib/sfx.js';
@@ -26,6 +26,7 @@ export default function Homework() {
   const [result, setResult] = useState(null);
   const [mode, setMode] = useState('check');
   const [err, setErr] = useState('');
+  const [explained, setExplained] = useState('');
   const ai = hasAi(state);
 
   useEffect(() => {
@@ -44,8 +45,18 @@ export default function Homework() {
     }
   };
 
+  const runExplain = async () => {
+    setBusy(true); setErr(''); setResult(null); setExplained('');
+    try {
+      const t = await explainPage(state, photo.base64, photo.mediaType, note);
+      setExplained(t);
+      store.logActivity({ subject: 'homework', points: 3 });
+      speak(t.split('\n').slice(0, 3).join(' '));
+    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+
   const run = async (m) => {
-    setMode(m); setBusy(true); setErr(''); setResult(null);
+    setMode(m); setBusy(true); setErr(''); setResult(null); setExplained('');
     try {
       const r = await analyzeHomework(state, photo.base64, photo.mediaType, m, note);
       setResult(r);
@@ -88,13 +99,14 @@ export default function Homework() {
       {photo && (
         <div className="card stack">
           <img className="hw-photo" src={photo.dataUrl} alt="صورة الواجب" />
-          {!busy && !result && (
+          {!busy && !result && !explained && (
             <>
               <input className="input" placeholder="ملاحظة (اختياري): مثلاً صفحة ٢٣ تمرين ٤" value={note} onChange={(e) => setNote(e.target.value)} />
               <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
                 <button className="btn ok" disabled={!ai} onClick={() => run('check')}>✅ صحّحي حلّي</button>
                 <button className="btn" disabled={!ai} onClick={() => run('teach')}>💡 علّميني خطوة بخطوة</button>
                 {state.settings.allowSolve && <button className="btn warn" disabled={!ai} onClick={() => run('solve')}>📝 حلّي التمرين معي</button>}
+                <button className="btn soft" disabled={!ai} onClick={runExplain}>📖 اشرحي لي هذه الصفحة</button>
               </div>
               <button className="btn ghost sm" onClick={() => { setPhoto(null); setResult(null); }}>🔄 صورة أخرى</button>
             </>
@@ -109,6 +121,20 @@ export default function Homework() {
       )}
 
       {err && <div className="notice">⚠️ {err}</div>}
+
+      {explained && (
+        <div className="card stack">
+          <div className="row nowrap" style={{ alignItems: 'flex-start' }}>
+            <h2 style={{ flex: 1, margin: 0 }}>📖 شرح الصفحة</h2>
+            <SpeakButton text={explained} />
+          </div>
+          <div className="selectable" style={{ whiteSpace: 'pre-wrap', fontSize: 20, lineHeight: 1.9 }}>{fmtDigits(explained)}</div>
+          <div className="row">
+            <button className="btn" onClick={() => { setPhoto(null); setExplained(''); setNote(''); }}>📷 صفحة أخرى</button>
+            <button className="btn ghost" onClick={() => setExplained('')}>↩️ رجوع</button>
+          </div>
+        </div>
+      )}
 
       {result && (
         <>

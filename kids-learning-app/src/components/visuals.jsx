@@ -306,6 +306,38 @@ export function Ruler({ length = 5, emoji = '✏️' }) {
   );
 }
 
+/** نص يعرض الكسور بشكل مكدّس (البسط فوق المقام) */
+export function RichText({ text }) {
+  const s = String(text ?? '');
+  const parts = s.split(/([0-9٠-٩]+\/[0-9٠-٩]+|[0-9٠-٩]+\^[0-9٠-٩]+)/g);
+  return parts.map((p, i) => {
+    const m = p.match(/^([0-9٠-٩]+)\/([0-9٠-٩]+)$/);
+    if (m) return <span key={i} className="frac"><span>{m[1]}</span><span>{m[2]}</span></span>;
+    const e = p.match(/^([0-9٠-٩]+)\^([0-9٠-٩]+)$/);
+    if (e) return <span key={i} style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>{e[1]}<sup>{e[2]}</sup></span>;
+    return <span key={i}>{p}</span>;
+  });
+}
+
+/** زاوية بقياس معيّن */
+export function Angle({ deg = 90, size = 200 }) {
+  const r = 80, cx = 30, cy = 150;
+  const a = (deg * Math.PI) / 180;
+  const x2 = cx + r * 1.6 * Math.cos(-a), y2 = cy + r * 1.6 * Math.sin(-a);
+  const arcR = 36;
+  const ax = cx + arcR * Math.cos(-a), ay = cy + arcR * Math.sin(-a);
+  return (
+    <svg width={size} height={size * 0.9} viewBox="0 0 200 180" style={{ direction: 'ltr' }} role="img" aria-label="زاوية">
+      <line x1={cx} y1={cy} x2={cx + 150} y2={cy} stroke="var(--ink)" strokeWidth="5" strokeLinecap="round" />
+      <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="var(--primary)" strokeWidth="5" strokeLinecap="round" />
+      {deg === 90
+        ? <path d={`M${cx + 22},${cy} L${cx + 22},${cy - 22} L${cx},${cy - 22}`} fill="none" stroke="#f59e0b" strokeWidth="3" />
+        : <path d={`M${cx + arcR},${cy} A${arcR},${arcR} 0 ${deg > 180 ? 1 : 0} 0 ${ax},${ay}`} fill="none" stroke="#f59e0b" strokeWidth="3" />}
+      <circle cx={cx} cy={cy} r="5" fill="var(--ink)" />
+    </svg>
+  );
+}
+
 /** يرسم الشكل البصري المناسب حسب نوعه */
 export function Visual({ v }) {
   if (!v) return null;
@@ -323,6 +355,7 @@ export function Visual({ v }) {
   else if (k === 'shape') el = <ShapeIcon {...v} />;
   else if (k === 'bars') el = <BarGraph {...v} />;
   else if (k === 'ruler') el = <Ruler {...v} />;
+  else if (k === 'angle') el = <Angle {...v} />;
   else if (k === 'emoji') el = <div style={{ fontSize: v.size || 56, lineHeight: 1.3, letterSpacing: 4 }}>{v.text}</div>;
   else if (k === 'color') el = <div style={{ width: 120, height: 120, borderRadius: 30, background: v.color, border: '4px solid var(--line)' }} />;
   return <div className="visual">{el}</div>;

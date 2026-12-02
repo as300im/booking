@@ -80,7 +80,7 @@ export default function Teacher({ initial, context }) {
 
   return (
     <div>
-      <TopBar back={!!context} title="👩‍🏫 المعلمة نور" sub="اسألي أي سؤال عن دروسكِ"
+      <TopBar title="👩‍🏫 المعلمة نور" sub="اسألي أي سؤال عن دروسكِ"
         right={<button className="icon-btn" onClick={() => { setAutoVoice(!autoVoice); stopSpeaking(); }} aria-label="الصوت">{autoVoice ? '🔊' : '🔇'}</button>} />
 
       {!ai && (

@@ -18,6 +18,7 @@
   --c-science: #0ea5e9;
   --c-islamic: #f59e0b;
   --c-english: #f97316;
+  --c-social: #14b8a6;
   --c-sun: #ffc93c;
   --c-ok: #22c55e;
   --c-bad: #ef4444;
@@ -524,3 +525,40 @@ img { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; font-size: .82em; margin: 0 .12em; }
+.frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 .18em .05em; }
+.frac > span:last-child { padding-top: .05em; }
+
+/* ===== الألعاب ===== */
+.game-hud { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.game-hud .pill { background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-family: var(--font-ui); font-size: 18px; box-shadow: var(--shadow-sm); }
+.timer-bar { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; flex: 1; }
+.timer-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #facc15, #ef4444); transition: width 1s linear; }
+.track { position: relative; height: 92px; border-radius: 22px; background: repeating-linear-gradient(90deg, #4b5563 0 40px, #6b7280 40px 80px); margin: 10px 0 16px; overflow: hidden; border: 3px solid var(--line); }
+.track::after { content: ''; position: absolute; inset-inline: 0; top: 50%; border-top: 4px dashed #fde68a; }
+.track .car { position: absolute; top: 14px; font-size: 54px; transition: inset-inline-start .4s ease-out; z-index: 2; transform: scaleX(-1); }
+.track .flag { position: absolute; inset-inline-end: 8px; top: 14px; font-size: 50px; z-index: 2; }
+.bubbles { position: relative; height: 420px; border-radius: 28px; overflow: hidden; background: linear-gradient(#bae6fd, #e0f2fe); border: 3px solid var(--line); }
+:root[data-theme='dark'] .bubbles { background: linear-gradient(#1e3a8a, #312e81); }
+.bubble-item { position: absolute; width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; font-weight: 800; font-family: var(--font-ui); color: #fff; cursor: pointer; border: none; box-shadow: inset -8px -10px 0 rgba(0,0,0,.12), inset 8px 8px 0 rgba(255,255,255,.35), 0 8px 18px rgba(0,0,0,.15); animation: rise linear forwards; }
+@keyframes rise { from { transform: translateY(0) } to { transform: translateY(-560px) } }
+.bubble-item.popped { animation: popOut .3s forwards; }
+@keyframes popOut { to { transform: scale(1.6); opacity: 0; } }
+.mem-grid { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mem-card { aspect-ratio: 3/4; border-radius: 18px; border: none; cursor: pointer; perspective: 600px; background: none; padding: 0; }
+.mem-card .in { position: relative; width: 100%; height: 100%; transition: transform .4s; transform-style: preserve-3d; }
+.mem-card.flip .in { transform: rotateY(180deg); }
+.mem-card .f, .mem-card .b { position: absolute; inset: 0; border-radius: 18px; display: grid; place-items: center; backface-visibility: hidden; box-shadow: var(--shadow-sm); }
+.mem-card .f { background: var(--grad); font-size: 38px; }
+.mem-card .b { background: var(--card); border: 3px solid var(--line); transform: rotateY(180deg); font-size: 30px; font-weight: 800; font-family: var(--font-ui); padding: 4px; text-align: center; line-height: 1.2; }
+.mem-card.done .b { border-color: var(--c-ok); background: #dcfce7; color: #14532d; }
+.game-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 12px; border-radius: 26px; border: none; cursor: pointer; color: #fff; min-height: 170px; justify-content: center; text-align: center; box-shadow: 0 6px 0 rgba(0,0,0,.15), 0 12px 24px rgba(0,0,0,.1); }
+.game-card .gi { font-size: 56px; line-height: 1; }
+.game-card b { font-family: var(--font-ui); font-size: 21px; }
+.game-card small { opacity: .95; font-size: 14px; }
+.medal { font-size: 100px; animation: pop .6s; }
+.heart { font-size: 26px; transition: transform .3s, opacity .3s; }
+.heart.lost { opacity: .25; transform: scale(.7); filter: grayscale(1); }
+.player-badge { padding: 6px 14px; border-radius: 999px; color: #fff; font-weight: 800; font-family: var(--font-ui); }
+.quran-choice { font-family: var(--font-quran); font-size: 24px; line-height: 1.9; font-weight: 400; }

@@ -3,6 +3,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import * as z from 'zod/v4';
+import { gradeLabel } from '../data/subjects.js';
 
 export const AI_MODELS = [
   { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', note: 'الأدق (افتراضي)' },
@@ -34,10 +35,10 @@ function fallbackParams(m) {
 export function teacherSystem(state, extra = '') {
   const name = state.profile.name || 'الطالبة';
   return `أنتِ "المعلمة نور"، معلمة لطيفة وصبورة في تطبيق تعليمي اسمه "بستاني".
-تتحدثين مع ${name}، طالبة في الصف الثاني الابتدائي في ${state.profile.city || 'المدينة المنورة'} بالمملكة العربية السعودية، وتدرس المنهج السعودي (لغتي، الرياضيات، العلوم، الدراسات الإسلامية، القرآن الكريم، اللغة الإنجليزية).
+تتحدثين مع ${name}، طالبة في ${gradeLabel(state.profile.grade)} في ${state.profile.city || 'المدينة المنورة'} بالمملكة العربية السعودية، وتدرس منهج وزارة التعليم السعودية (لغتي، الرياضيات، العلوم، الدراسات الإسلامية، القرآن الكريم، اللغة الإنجليزية، والدراسات الاجتماعية من الصف الرابع).
 
 أسلوبكِ:
-- عربية فصحى سهلة جداً تناسب طفلة عمرها ٧ سنوات، بجمل قصيرة، وخاطبيها بصيغة المؤنث.
+- عربية فصحى سهلة تناسب عمرها (حوالي ${5 + (state.profile.grade || 2)} سنوات)، بجمل قصيرة، وخاطبيها بصيغة المؤنث.
 - اشرحي بخطوات صغيرة وأمثلة من حياتها (التمر، المدرسة، الأسرة، المسجد النبوي).
 - اكتبي الأرقام بالأرقام العربية المشرقية (١، ٢، ٣) كما في كتبها المدرسية.
 - شجّعيها وامدحي محاولتها، واستعملي بعض الرموز التعبيرية اللطيفة باعتدال.
@@ -153,6 +154,30 @@ export async function analyzeHomework(state, base64, mediaType, mode = 'check', 
   } catch (e) {
     if (e instanceof Anthropic.APIError || e instanceof Anthropic.AnthropicError) throw new Error(friendlyError(e));
     throw e;
+  }
+}
+
+/** شرح صفحة من الكتاب المدرسي */
+export async function explainPage(state, base64, mediaType, note = '') {
+  const m = model(state);
+  try {
+    const msg = await client(state).beta.messages.create({
+      model: m,
+      max_tokens: 8000,
+      system: teacherSystem(state, 'أنتِ الآن تشرحين صفحة من الكتاب المدرسي. لا تذكري معلومات غير موجودة في الصفحة إلا للتوضيح البسيط.'),
+      output_config: { effort: 'medium' },
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+          { type: 'text', text: `اشرحي لي هذه الصفحة من كتابي المدرسي بهذا الترتيب:\n١) 🎯 الفكرة الرئيسة في جملة.\n٢) 📘 الشرح المبسّط في نقاط قصيرة مع مثال من حياتي.\n٣) ✨ كلمات مهمة ومعناها.\n٤) ❓ ثلاثة أسئلة سريعة للمراجعة مع إجاباتها في النهاية.${note ? `\nملاحظة: ${note}` : ''}` },
+        ],
+      }],
+      ...fallbackParams(m),
+    });
+    return textOf(msg);
+  } catch (e) {
+    throw new Error(friendlyError(e));
   }
 }
 

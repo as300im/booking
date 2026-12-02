@@ -317,3 +317,5 @@ export const LUGHATI = {
 
 export { gRead, gDict };
 export const mixedLughati = mix(gHaraka, gMadd, gTanween, gSunMoon, gTaa, gNumber, gDemo, gQword, gOpp);
+
+export { gHaraka, gMadd, gTanween, gShadda, gSunMoon, gTaa, gNumber, gGender, gDemo, gQword, gOpp, gSentence, gBuild, gForms, PASSAGES };

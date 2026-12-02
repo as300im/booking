@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useStore, todayKey } from '../lib/store.jsx';
 import { useNav, MascotSays, ProgressRing } from '../components/ui.jsx';
-import { SUBJECTS, QURAN_SUBJECT } from '../data/subjects.js';
+import { subjectsFor, QURAN_SUBJECT, gradeLabel } from '../data/subjects.js';
 import { num } from '../lib/arabic.js';
 import { sfx } from '../lib/sfx.js';
 
@@ -43,7 +43,7 @@ export default function Home() {
           <div style={{ fontSize: 58, background: 'rgba(255,255,255,.25)', borderRadius: 22, width: 76, height: 76, display: 'grid', placeItems: 'center' }}>{state.profile.avatar}</div>
           <div style={{ flex: 1 }}>
             <h1>{greet} يا {state.profile.name} 🌷</h1>
-            <p>هيا نتعلّم شيئاً جديداً اليوم!</p>
+            <p>{gradeLabel(state.profile.grade)} — هيا نتعلّم شيئاً جديداً اليوم!</p>
           </div>
           <button className="icon-btn" style={{ background: 'rgba(255,255,255,.3)', boxShadow: 'none' }} onClick={() => nav.go('parent')} aria-label="ركن ولي الأمر">🔒</button>
         </div>
@@ -67,13 +67,29 @@ export default function Home() {
 
       <div className="grid grid-2 grid-md-3">
         <SubjectCard s={QURAN_SUBJECT} sub={`${num(quranCount)} سورة متقنة`} onClick={() => nav.tab('quran')} />
-        {SUBJECTS.map((s) => {
+        {subjectsFor(state.profile.grade).map((s) => {
           const pr = subjectProgress(s);
-          return <SubjectCard key={s.id} s={s} sub={`${num(pr.done)} من ${num(pr.total)} درساً`} onClick={() => nav.go('subject', { id: s.id })} />;
+          return <SubjectCard key={s.id} s={s} sub={`${num(pr.done)} من ${num(pr.total)} درساً`} onClick={() => nav.go('subject', { id: s.id, grade: state.profile.grade })} />;
         })}
       </div>
 
       <div className="grid grid-md-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+        <button className="quick" onClick={() => nav.tab('games')}>
+          <span className="qi">🎮</span>
+          <span className="qt">ألعاب تعليمية<small>حساب، حروف، ذاكرة، تهجئة، قراءة</small></span>
+        </button>
+        <button className="quick" onClick={() => nav.go('compete')}>
+          <span className="qi">🏆</span>
+          <span className="qt">المسابقات<small>القرآن، لغتي، العلوم، English وتحدّي العائلة</small></span>
+        </button>
+        <button className="quick" onClick={() => nav.go('teacher')}>
+          <span className="qi">👩‍🏫</span>
+          <span className="qt">اسألي المعلمة نور<small>شرح أي درس بالصوت أو الكتابة</small></span>
+        </button>
+        <button className="quick" onClick={() => nav.go('books')}>
+          <span className="qi">📚</span>
+          <span className="qt">كتبي المدرسية<small>كتب وزارة التعليم لجميع الصفوف</small></span>
+        </button>
         <button className="quick" onClick={() => nav.go('mistakes')}>
           <span className="qi">📒</span>
           <span className="qt">دفتر أخطائي<small>{openMistakes ? `${num(openMistakes)} سؤالاً تحتاج مراجعة` : 'لا توجد أخطاء، رائع!'}</small></span>

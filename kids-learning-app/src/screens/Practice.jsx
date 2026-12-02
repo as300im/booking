@@ -18,7 +18,7 @@ export default function Practice({ lessonId, mode }) {
     }
     if (mode === 'daily') {
       const sem = store.state.settings.semester;
-      const pool = allLessons().filter(({ unit, lesson }) => lesson.practice && (!unit.sem || !sem || unit.sem === sem));
+      const pool = allLessons(store.state.profile.grade || 2).filter(({ unit, lesson }) => lesson.practice && (!unit.sem || !sem || unit.sem === sem));
       // نفضّل الدروس الأضعف
       const weighted = pool.flatMap((x) => {
         const L = p.lessons[x.lesson.id];

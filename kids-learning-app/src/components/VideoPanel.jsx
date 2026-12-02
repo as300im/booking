@@ -3,22 +3,25 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { Modal, MascotSays } from './ui.jsx';
 import { openExternal } from '../lib/media.js';
+import { GRADE_NAMES } from '../data/subjects.js';
 
 export const MADRASATI_URL = 'https://schools.madrasati.sa/';
 export const IEN_URL = 'https://ien.edu.sa/';
 
-export function lessonQuery(subject, lesson) {
-  if (!lesson) return `${subject?.name || ''} الصف الثاني الابتدائي`;
-  if (subject?.id === 'english') return `${lesson.title.split('—')[0].trim()} grade 2 We Can 2 English lesson`;
-  return `شرح درس ${lesson.title} ${subject.name} الصف الثاني الابتدائي`;
+export function lessonQuery(subject, lesson, grade = 2) {
+  const gname = `الصف ${GRADE_NAMES[grade] || 'الثاني'} الابتدائي`;
+  if (!lesson) return `${subject?.name || ''} ${gname}`;
+  if (subject?.id === 'english') return `${lesson.title.split('—')[0].trim()} grade ${grade} English lesson for kids`;
+  return `شرح درس ${lesson.title} ${subject.name} ${gname}`;
 }
 
 const ytSearchUrl = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
 
-export default function VideoPanel({ subject, lesson, query: q0 }) {
+export default function VideoPanel({ subject, lesson, query: q0, grade: g0 }) {
   const { state } = useStore();
+  const grade = g0 || state.profile.grade || 2;
   const key = state.settings.ytKey?.trim();
-  const query = q0 || lessonQuery(subject, lesson);
+  const query = q0 || lessonQuery(subject, lesson, grade);
   const [items, setItems] = useState(null);
   const [err, setErr] = useState('');
   const [play, setPlay] = useState(null);

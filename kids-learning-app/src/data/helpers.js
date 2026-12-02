@@ -53,3 +53,36 @@ export const ITEMS = [
   { n: 'النجوم', e: '⭐' },
   { n: 'التفاحات', e: '🍎' },
 ];
+
+// ===== أدوات كتابة المحتوى المختصرة =====
+/**
+ * سؤال من بنك مختصر: [السؤال، الإجابة الصحيحة، ...خيارات خاطئة]
+ * أو كائن سؤال كامل { prompt, answer, choices, visual }
+ */
+export function bankGen(items) {
+  return () => {
+    const it = pickOne(items);
+    if (!Array.isArray(it)) return { type: 'mcq', choiceStyle: 'text', ...it, choices: it.choices ? shuffle(it.choices) : it.choices };
+    const [prompt, answer, ...wrong] = it;
+    const choices = shuffle([answer, ...wrong]);
+    const long = choices.some((c) => String(c).length > 4);
+    return { type: 'mcq', prompt, answer, choices, choiceStyle: long ? 'text' : 'big' };
+  };
+}
+
+/** درس مختصر: الشرح نص أو [عنوان، نص، مثال]، والتمرين بنك أو دالة */
+export function L(id, emoji, title, explain = [], practice = null, extra = {}) {
+  const ex = (Array.isArray(explain) ? explain : [explain]).map((e) => (typeof e === 'string' ? { t: title, text: e } : Array.isArray(e) ? { t: e[0], text: e[1], ex: e[2], visual: e[3] } : e));
+  let pr;
+  if (Array.isArray(practice)) pr = { gen: bankGen(practice), count: Math.min(extra.count || 8, practice.length) };
+  else if (typeof practice === 'function') pr = { gen: practice, count: extra.count || 8 };
+  return { id, emoji, title, explain: ex, practice: pr, ...extra };
+}
+
+export const U = (title, emoji, sem, lessons) => ({ title, emoji, sem, lessons });
+
+export const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+export const lcm = (a, b) => (a * b) / gcd(a, b);
+/** نص الكسر a/b (يُعرض مكدّساً في الواجهة) */
+export const frac = (a, b) => `${a}/${b}`;
+export function simplify(a, b) { const g = gcd(a, b); return [a / g, b / g]; }

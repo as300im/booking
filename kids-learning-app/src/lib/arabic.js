@@ -201,13 +201,14 @@ export function getArabicDigits() { return useArabicDigits; }
 export function num(x) {
   const s = String(x);
   if (!useArabicDigits) return s;
-  return s.replace(/[0-9]/g, (d) => AR_DIGITS[+d]);
+  return s.replace(/(\d)\.(\d)/g, '$1٫$2').replace(/[0-9]/g, (d) => AR_DIGITS[+d]);
 }
 /** توحيد الأرقام في نص كامل حسب الإعداد */
 export function fmtDigits(s) {
   if (s === null || s === undefined) return s;
   const str = String(s);
-  return useArabicDigits ? str.replace(/[0-9]/g, (d) => AR_DIGITS[+d]) : toWesternDigits(str);
+  if (useArabicDigits) return str.replace(/(\d)\.(\d)/g, '$1٫$2').replace(/[0-9]/g, (d) => AR_DIGITS[+d]);
+  return toWesternDigits(str).replace(/(\d)٫(\d)/g, '$1.$2');
 }
 export function toWesternDigits(s = '') {
   return String(s).replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d))).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
@@ -221,4 +222,30 @@ export function ayahMark(n) {
 const ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة'];
 export function numberWord(n) {
   return ONES[n] || String(n);
+}
+
+// ===== مقارنة النطق بالإنجليزية =====
+const normEn = (t = '') => t.toLowerCase().replace(/[^a-z0-9\s']/g, ' ').replace(/\s+/g, ' ').trim();
+export function compareEnglish(target, alternatives = []) {
+  const words = normEn(target).split(' ').filter(Boolean);
+  let best = { status: words.map(() => 'miss'), score: 0, heard: '' };
+  for (const alt of alternatives) {
+    if (!alt) continue;
+    const heard = normEn(alt).split(' ').filter(Boolean);
+    const used = new Set();
+    const status = words.map((w) => {
+      let bi = -1, bs = 0;
+      heard.forEach((h, i) => { if (used.has(i)) return; const s = similarity(w, h); if (s > bs) { bs = s; bi = i; } });
+      if (bs >= (w.length <= 3 ? 0.67 : 0.75)) { used.add(bi); return 'ok'; }
+      return bi >= 0 && bs >= 0.4 ? 'bad' : 'miss';
+    });
+    const score = words.length ? status.filter((x) => x === 'ok').length / words.length : 0;
+    if (score > best.score) best = { status, score, heard: alt };
+  }
+  return best;
+}
+
+/** مقارنة القراءة حسب اللغة */
+export function compareSpeech(target, alternatives, lang = 'ar-SA') {
+  return lang.startsWith('en') ? compareEnglish(target, alternatives) : compareReading(target, alternatives);
 }

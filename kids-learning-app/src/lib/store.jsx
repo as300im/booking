@@ -50,6 +50,7 @@ export const defaultState = () => ({
     badges: [],
     homework: [], // ملخصات تصحيح الواجبات
     garden: [], // الزهور المزروعة
+    games: {}, // أرقام الألعاب والمسابقات القياسية
   },
   chat: [],
 });
@@ -205,6 +206,9 @@ export const BADGES = [
   { id: 'perfect', icon: '💯', name: 'العلامة الكاملة', desc: '٣ نجوم في ٥ دروس', test: (p) => Object.values(p.lessons).filter((l) => l.stars >= 3).length >= 5 },
   { id: 'fixer', icon: '🛠️', name: 'أتعلم من أخطائي', desc: 'صححتِ ١٠ أخطاء', test: (p) => p.mistakes.filter((m) => m.fixed).length >= 10 },
   { id: 'homework', icon: '📸', name: 'واجبي ممتاز', desc: 'صححتِ ٣ واجبات', test: (p) => p.homework.length >= 3 },
+  { id: 'gamer', icon: '🎮', name: 'لاعبة ذكية', desc: 'لعبتِ ١٠ ألعاب تعليمية', test: (p) => Object.entries(p.games || {}).filter(([k]) => !k.startsWith('compete-')).reduce((a, [, g]) => a + (g.plays || 0), 0) >= 10 },
+  { id: 'champion', icon: '🏆', name: 'بطلة المسابقات', desc: 'شاركتِ في ٥ مسابقات', test: (p) => Object.entries(p.games || {}).filter(([k]) => k.startsWith('compete-')).reduce((a, [, g]) => a + (g.plays || 0), 0) >= 5 },
+  { id: 'english', icon: '🔤', name: 'English Star', desc: '٣ نجوم في ٣ دروس إنجليزية', test: (p) => Object.entries(p.lessons).filter(([k, l]) => (k.startsWith('e-') || /^g\de-/.test(k)) && l.stars >= 3).length >= 3 },
 ];
 
 export function countMasteredSurahs(p) {

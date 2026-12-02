@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore, todayKey } from '../lib/store.jsx';
 import { TopBar, toast, fireConfetti, Modal, MascotSays } from '../components/ui.jsx';
-import { loadQuran, RECITERS, BASMALA } from '../data/quranMeta.js';
+import { loadQuran, loadIndex, pageOf, juzOf, RECITERS, BASMALA } from '../data/quranMeta.js';
 import { playAyah, playBasmala, stopAudio, preload } from '../lib/quranAudio.js';
 import { bestAlignment, num } from '../lib/arabic.js';
 import { listen, stopSpeaking, speechAvailable, speak } from '../lib/speech.js';
@@ -13,12 +13,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const REVIEW_STEPS = [1, 3, 7, 14, 30];
 const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return todayKey(d); };
 
-export default function QuranSurah({ id, mode: initialMode }) {
+export default function QuranSurah({ id, mode: initialMode, ayah: startAyah }) {
   const store = useStore();
   const { state } = store;
   const [quran, setQuran] = useState(null);
   const [mode, setMode] = useState(initialMode || 'talqeen');
-  const [cur, setCur] = useState(0);
+  const [cur, setCur] = useState(startAyah ? startAyah - 1 : 0);
+  const [index, setIndex] = useState(null);
   const [status, setStatus] = useState({}); // ayahIndex -> statuses[]
   const [phase, setPhase] = useState('idle'); // idle playing listening good retry finished
   const [running, setRunning] = useState(false);
@@ -35,9 +36,9 @@ export default function QuranSurah({ id, mode: initialMode }) {
   const recRef = useRef(null);
   const ayahRefs = useRef([]);
 
-  useEffect(() => { loadQuran().then(setQuran); speechAvailable().then(setMicOk); }, []);
+  useEffect(() => { loadQuran().then(setQuran); loadIndex().then(setIndex); speechAvailable().then(setMicOk); }, []);
   useEffect(() => () => { runRef.current++; stopAudio(); recRef.current?.cancel(); stopSpeaking(); }, []);
-  useEffect(() => { ayahRefs.current[cur]?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [cur]);
+  useEffect(() => { ayahRefs.current[cur]?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [cur, quran]);
 
   if (!quran) return <div className="center" style={{ paddingTop: 80 }}><span className="loader" /></div>;
   const surah = quran[id - 1];
@@ -247,7 +248,7 @@ export default function QuranSurah({ id, mode: initialMode }) {
 
   return (
     <div>
-      <TopBar title={`سورة ${surah.name}`} sub={`${num(total)} آيات — ${recName}`} onBack={undefined}
+      <TopBar title={`سورة ${surah.name}`} sub={`${num(total)} آية — ${recName}${index ? ` — الجزء ${num(juzOf(index, id, cur + 1))} — صفحة ${num(pageOf(index, id, cur + 1))}` : ''}`} onBack={undefined}
         right={<button className="icon-btn" onClick={() => setShowHelp(true)} aria-label="مساعدة">❔</button>} />
 
       <div className="pill-tabs">

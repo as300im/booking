@@ -3,6 +3,7 @@ import { useStore } from '../lib/store.jsx';
 import { Mascot } from '../components/ui.jsx';
 import { speak } from '../lib/speech.js';
 import { sfx } from '../lib/sfx.js';
+import { GRADE_NAMES } from '../data/subjects.js';
 
 const AVATARS = ['👧', '🧕', '👸', '🦄', '🐱', '🐰', '🦋', '🌸', '🐼', '🦊'];
 const ACCENTS = [
@@ -19,6 +20,7 @@ export default function Onboarding() {
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState('👧');
   const [accent, setAccent] = useState(state.settings.accent);
+  const [grade, setGrade] = useState(state.profile.grade || 2);
 
   const pickAccent = (id) => {
     setAccent(id);
@@ -30,6 +32,7 @@ export default function Onboarding() {
     update((s) => {
       s.profile.name = name.trim() || 'بطلتنا';
       s.profile.avatar = avatar;
+      s.profile.grade = grade;
       s.settings.accent = accent;
       s.onboarded = true;
     });
@@ -63,6 +66,19 @@ export default function Onboarding() {
           </>
         )}
         {step === 2 && (
+          <>
+            <div style={{ fontSize: 64 }}>🎒</div>
+            <h2>في أيّ صف أنتِ؟</h2>
+            <div className="grid grid-3">
+              {[1, 2, 3, 4, 5, 6].map((g) => (
+                <button key={g} className={`btn ${grade === g ? '' : 'ghost'}`} style={{ minHeight: 72 }} onClick={() => { sfx.pop(); setGrade(g); }}>الصف {GRADE_NAMES[g]}</button>
+              ))}
+            </div>
+            <p className="muted small">ستظهر لكِ دروس صفكِ وتمارينه، ويمكنكِ مراجعة دروس الصفوف الأخرى أيضاً.</p>
+            <button className="btn xl block" onClick={() => { sfx.tap(); setStep(3); }}>التالي ⬅️</button>
+          </>
+        )}
+        {step === 3 && (
           <>
             <h2>اختاري لونكِ المفضّل 🎨</h2>
             <div className="row" style={{ justifyContent: 'center', gap: 14 }}>

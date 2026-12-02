@@ -1,10 +1,10 @@
 // محرّك التمارين: اختيار من متعدد، إدخال رقم، ترتيب، قراءة جهرية، استماع
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
-import { fmtDigits, num, toWesternDigits, compareReading, splitWords } from '../lib/arabic.js';
+import { fmtDigits, num, toWesternDigits, compareSpeech, splitWords } from '../lib/arabic.js';
 import { speak, stopSpeaking, listen, speechAvailable } from '../lib/speech.js';
 import { sfx } from '../lib/sfx.js';
-import { Visual } from './visuals.jsx';
+import { Visual, RichText } from './visuals.jsx';
 import { Mascot, SpeakButton, Stars, fireConfetti, PRAISE, ENCOURAGE, pick } from './ui.jsx';
 import { shuffle } from '../data/helpers.js';
 
@@ -105,7 +105,8 @@ export default function QuizEngine({ questions, subjectId, lessonId, onExit, onR
       record(false, false);
       setPhase('reveal');
       setMsg(`الإجابة الصحيحة: ${fmtDigits(q.answer)}`);
-      speak(`الإجابة الصحيحة ${toSpeech(q.answer)}`);
+      if (q.lang === 'en-US') speak(String(q.target || q.answer), { lang: 'en-US' });
+      else speak(`الإجابة الصحيحة ${toSpeech(q.answer)}`);
     } else {
       setPhase('bad');
       const m = q.hint ? `💡 ${q.hint}` : pick(ENCOURAGE);
@@ -174,18 +175,18 @@ export default function QuizEngine({ questions, subjectId, lessonId, onExit, onR
       {q.passage && (
         <div className="card" style={{ marginBottom: 12 }}>
           <div className="row nowrap" style={{ alignItems: 'flex-start' }}>
-            <p style={{ margin: 0, flex: 1, fontSize: 21, lineHeight: 1.9 }}>{q.passage}</p>
-            <SpeakButton text={q.passage} />
+            <p style={{ margin: 0, flex: 1, fontSize: 21, lineHeight: 1.9, direction: q.passageLang ? 'ltr' : undefined, textAlign: q.passageLang ? 'left' : undefined }}>{q.passage}</p>
+            <SpeakButton text={q.passage} lang={q.passageLang || 'ar-SA'} />
           </div>
         </div>
       )}
 
       <div className={`card q-card ${phase === 'bad' ? 'shake' : ''}`}>
         <div className="row nowrap" style={{ justifyContent: 'center' }}>
-          <div className="q-prompt" style={{ flex: 1 }}>{fmtDigits(q.prompt)}</div>
+          <div className="q-prompt" style={{ flex: 1 }}><RichText text={fmtDigits(q.prompt)} /></div>
           {q.type !== 'listen' && <SpeakButton text={q.say || toSpeech(`${q.prompt} ${q.big || ''}`)} lang={q.sayLang || 'ar-SA'} />}
         </div>
-        {q.big && <div className="q-big" style={{ direction: 'rtl' }}>{fmtDigits(q.big)}</div>}
+        {q.big && <div className="q-big" style={{ direction: q.bigLtr ? 'ltr' : 'rtl', fontFamily: q.bigLtr ? 'system-ui, sans-serif' : undefined, fontSize: q.bigLtr ? 34 : undefined, letterSpacing: q.bigLtr ? 0 : undefined }}><RichText text={q.bigLtr ? q.big : fmtDigits(q.big)} /></div>}
         <Visual v={q.visual} />
 
         {q.type === 'listen' && (
@@ -205,7 +206,7 @@ export default function QuizEngine({ questions, subjectId, lessonId, onExit, onR
                     fontFamily: q.choiceStyle === 'en' ? 'system-ui, sans-serif' : undefined,
                   }}
                   onClick={() => { sfx.tap(); if (q.choiceStyle === 'en' && q.sayAnswerLang) speak(String(c), { lang: q.sayAnswerLang }); check(c); }}>
-                  {q.choiceStyle === 'en' ? c : fmtDigits(c)}
+                  {q.choiceStyle === 'en' ? c : <RichText text={fmtDigits(c)} />}
                 </button>
               );
             })}
@@ -232,8 +233,8 @@ export default function QuizEngine({ questions, subjectId, lessonId, onExit, onR
           <div className={`feedback ${phase === 'good' ? 'good' : 'bad'}`}>
             <span className="fi">{phase === 'good' ? '🌟' : phase === 'reveal' ? '📘' : '💡'}</span>
             <div style={{ flex: 1 }}>
-              <div>{fmtDigits(msg)}</div>
-              {done && q.explain && <div style={{ fontWeight: 500, marginTop: 6 }}>{fmtDigits(q.explain)}</div>}
+              <div><RichText text={fmtDigits(msg)} /></div>
+              {done && q.explain && <div style={{ fontWeight: 500, marginTop: 6, direction: q.lang === 'en-US' ? 'ltr' : undefined }}><RichText text={fmtDigits(q.explain)} /></div>}
             </div>
           </div>
         )}
@@ -283,7 +284,7 @@ function OrderTask({ q, order, setOrder, onSubmit, disabled }) {
       <div className="slot-line">
         <div className="tiles" style={{ minHeight: 64 }}>
           {joiner === '' ? (
-            <div className="q-big" style={{ fontSize: 52 }}>{assembled || <span style={{ opacity: .3 }}>…</span>}</div>
+            <div className="q-big" style={{ fontSize: 52, direction: q.ltr ? 'ltr' : undefined, fontFamily: q.ltr ? 'system-ui, sans-serif' : undefined }}>{assembled || <span style={{ opacity: .3 }}>…</span>}</div>
           ) : order.length ? order.map((i, k) => (
             <button key={k} className="tile" disabled={disabled} onClick={() => setOrder(order.filter((_, j) => j !== k))}>{fmtDigits(tiles[i].t)}</button>
           )) : <span className="muted" style={{ alignSelf: 'center' }}>اضغطي على الكلمات بالترتيب</span>}
@@ -312,15 +313,15 @@ function SpeakTask({ q, state, setState, recRef, onResult, disabled }) {
     sfx.start();
     setState((s) => ({ ...s, listening: true, heard: '' }));
     recRef.current = listen({
-      lang: 'ar-SA',
+      lang: q.lang || 'ar-SA',
       maxMs: 4000 + words.length * 1500,
       onPartial: (alts) => {
-        const r = compareReading(q.target, alts);
+        const r = compareSpeech(q.target, alts, q.lang);
         setState((s) => ({ ...s, status: r.status.map((x) => (x === 'ok' ? 'ok' : 'pending')), heard: alts[0] }));
       },
       onFinal: (alts) => {
         if (alts === null) { setState((s) => ({ ...s, listening: false })); onResult(null); return; }
-        const r = compareReading(q.target, alts || []);
+        const r = compareSpeech(q.target, alts || [], q.lang);
         setState({ status: r.status, listening: false, heard: r.heard || alts?.[0] || '' });
         onResult(r);
       },
@@ -329,13 +330,13 @@ function SpeakTask({ q, state, setState, recRef, onResult, disabled }) {
 
   return (
     <div className="stack">
-      <div className="q-big" style={{ fontSize: words.length > 3 ? 34 : 50, lineHeight: 1.8 }}>
+      <div className="q-big" style={{ fontSize: words.length > 3 ? 34 : 50, lineHeight: 1.8, direction: q.lang === 'en-US' ? 'ltr' : undefined, fontFamily: q.lang === 'en-US' ? 'system-ui, sans-serif' : undefined, letterSpacing: 0 }}>
         {words.map((w, i) => (
           <span key={i} className={`w ${state.status[i] === 'ok' ? 'ok' : state.status[i] === 'bad' ? 'bad' : state.status[i] === 'miss' ? 'miss' : ''}`}>{w}{' '}</span>
         ))}
       </div>
       <div className="row" style={{ justifyContent: 'center' }}>
-        <SpeakButton text={q.target} label="اسمعي القراءة الصحيحة" />
+        <SpeakButton text={q.target} lang={q.lang || 'ar-SA'} label="اسمعي القراءة الصحيحة" />
         <button className={`mic-btn ${state.listening ? 'listening' : ''}`} disabled={disabled || !avail} onClick={start} aria-label="ابدئي القراءة">
           {state.listening ? '⏹️' : '🎤'}
         </button>

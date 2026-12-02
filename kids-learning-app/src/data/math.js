@@ -424,3 +424,5 @@ export const MATH = {
     },
   ],
 };
+
+export { gCountNext, gCountBetween, gBlocksToNum, gPlaceDigit, gExpanded, gEvenOdd, gCompare, gOrder, gSkip, gAddFacts, gDoubles, gAdd3, gWordAdd, gSubFacts, gFactFamily, gWordSub, gAdd2, gSub2, gRound, gMoneyCount, gClock, gCalendar, gShape2, gShape3, gFraction, gRuler, gMeasure, gData, gHundreds, gMult, gDiv };

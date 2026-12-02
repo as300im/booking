@@ -24,16 +24,19 @@ import Mistakes from './screens/Mistakes.jsx';
 import Parent from './screens/Parent.jsx';
 import Videos from './screens/Videos.jsx';
 import Writing from './screens/Writing.jsx';
+import GamesHub from './screens/GamesHub.jsx';
+import Books from './screens/Books.jsx';
+import { Play, Compete } from './screens/Play.jsx';
 
-const SCREENS = { home: Home, subject: Subject, lesson: Lesson, practice: Practice, quran: QuranList, surah: QuranSurah, homework: Homework, teacher: Teacher, garden: Garden, mistakes: Mistakes, parent: Parent, videos: Videos, writing: Writing };
+const SCREENS = { home: Home, subject: Subject, lesson: Lesson, practice: Practice, quran: QuranList, surah: QuranSurah, homework: Homework, teacher: Teacher, garden: Garden, mistakes: Mistakes, parent: Parent, videos: Videos, writing: Writing, games: GamesHub, play: Play, compete: Compete, books: Books };
 const TABS = [
   { id: 'home', icon: '🏠', label: 'الرئيسية' },
   { id: 'quran', icon: '📖', label: 'القرآن' },
   { id: 'homework', icon: '📸', label: 'واجبي', cam: true },
-  { id: 'teacher', icon: '👩‍🏫', label: 'المعلمة' },
+  { id: 'games', icon: '🎮', label: 'ألعاب' },
   { id: 'garden', icon: '🌷', label: 'حديقتي' },
 ];
-const FULLSCREEN = new Set(['practice', 'surah', 'writing']);
+const FULLSCREEN = new Set(['practice', 'surah', 'writing', 'play', 'compete']);
 
 export default function App() {
   const store = useStore();

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useStore, todayKey } from '../lib/store.jsx';
 import { TopBar, toast, Modal } from '../components/ui.jsx';
-import { ALL_SUBJECTS } from '../data/subjects.js';
-import { RECITERS, GRADE2_PLAN } from '../data/quranMeta.js';
+import { ALL_SUBJECTS, GRADE_NAMES, gradeLabel } from '../data/subjects.js';
+import { RECITERS, planFor } from '../data/quranMeta.js';
 import { AI_MODELS, testKey, friendlyError } from '../lib/ai.js';
 import { num } from '../lib/arabic.js';
 import { checkArabicVoice, openTtsInstall } from '../lib/speech.js';
 
-const SURAH_NAMES = { 78: 'النبأ', 79: 'النازعات', 80: 'عبس', 81: 'التكوير', 82: 'الانفطار', 83: 'المطففين', 84: 'الانشقاق', 85: 'البروج', 86: 'الطارق', 87: 'الأعلى', 88: 'الغاشية', 89: 'الفجر', 90: 'البلد', 91: 'الشمس', 92: 'الليل', 93: 'الضحى', 94: 'الشرح', 95: 'التين', 96: 'العلق', 97: 'القدر', 98: 'البينة', 99: 'الزلزلة', 100: 'العاديات', 101: 'القارعة', 102: 'التكاثر', 103: 'العصر', 104: 'الهمزة', 105: 'الفيل', 106: 'قريش', 107: 'الماعون', 108: 'الكوثر', 109: 'الكافرون', 110: 'النصر', 111: 'المسد', 112: 'الإخلاص', 113: 'الفلق', 114: 'الناس' };
+const SURAH_NAMES = { 1: 'الفاتحة', 58: 'المجادلة', 59: 'الحشر', 60: 'الممتحنة', 61: 'الصف', 62: 'الجمعة', 63: 'المنافقون', 64: 'التغابن', 65: 'الطلاق', 66: 'التحريم', 67: 'الملك', 68: 'القلم', 69: 'الحاقة', 70: 'المعارج', 71: 'نوح', 72: 'الجن', 73: 'المزمل', 74: 'المدثر', 75: 'القيامة', 76: 'الإنسان', 77: 'المرسلات', 78: 'النبأ', 79: 'النازعات', 80: 'عبس', 81: 'التكوير', 82: 'الانفطار', 83: 'المطففين', 84: 'الانشقاق', 85: 'البروج', 86: 'الطارق', 87: 'الأعلى', 88: 'الغاشية', 89: 'الفجر', 90: 'البلد', 91: 'الشمس', 92: 'الليل', 93: 'الضحى', 94: 'الشرح', 95: 'التين', 96: 'العلق', 97: 'القدر', 98: 'البينة', 99: 'الزلزلة', 100: 'العاديات', 101: 'القارعة', 102: 'التكاثر', 103: 'العصر', 104: 'الهمزة', 105: 'الفيل', 106: 'قريش', 107: 'الماعون', 108: 'الكوثر', 109: 'الكافرون', 110: 'النصر', 111: 'المسد', 112: 'الإخلاص', 113: 'الفلق', 114: 'الناس' };
 
 export default function Parent() {
   const { state } = useStore();
@@ -57,7 +57,7 @@ function ParentHome() {
   const quranAyahs = Object.values(p.quran || {}).reduce((a, x) => a + Object.values(x.ayahs || {}).filter((y) => y.ok >= 1 || y.mem >= 0.8).length, 0);
   const mastered = Object.entries(p.quran || {}).filter(([, v]) => v.mastered).map(([k]) => SURAH_NAMES[k] || k);
   const weakLessons = Object.entries(p.lessons).filter(([, l]) => l.best < 0.6).length;
-  const plan = s.customPlan?.length ? s.customPlan : GRADE2_PLAN[s.semester || 1];
+  const plan = s.customPlan?.length ? s.customPlan : planFor(state.profile.grade || 2, s.semester || 1);
 
   const doTest = async () => {
     setTesting(true);
@@ -79,7 +79,7 @@ function ParentHome() {
 
   return (
     <div className="stack">
-      <TopBar title="👨‍👩‍👧 ركن ولي الأمر" sub={`${state.profile.name} — الصف الثاني الابتدائي`} />
+      <TopBar title="👨‍👩‍👧 ركن ولي الأمر" sub={`${state.profile.name} — ${gradeLabel(state.profile.grade)}`} />
       <div className="pill-tabs">
         {[['report', '📊 التقرير'], ['child', '👧 الطفلة والمظهر'], ['quran', '📖 القرآن'], ['ai', '🤖 الذكاء الاصطناعي'], ['safety', '⏱️ الوقت والأمان'], ['data', '💾 البيانات']].map(([k, l]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
@@ -138,6 +138,7 @@ function ParentHome() {
         <div className="card">
           <label className="field"><span>اسم الطفلة</span><input className="input" value={state.profile.name} onChange={(e) => setProfile('name', e.target.value)} /></label>
           <label className="field"><span>المدينة</span><input className="input" value={state.profile.city} onChange={(e) => setProfile('city', e.target.value)} /></label>
+          <Seg label="الصف الدراسي" value={state.profile.grade} onChange={(v) => setProfile('grade', v)} options={[1, 2, 3, 4, 5, 6].map((g) => [g, GRADE_NAMES[g]])} />
           <Seg label="الفصل الدراسي الحالي" value={s.semester} onChange={(v) => setSetting('semester', v)} options={[[1, 'الأول'], [2, 'الثاني']]} />
           <Seg label="الوضع" value={s.theme} onChange={(v) => setSetting('theme', v)} options={[['auto', '🌓 تلقائي'], ['light', '☀️ نهاري'], ['dark', '🌙 ليلي']]} />
           <Seg label="اللون" value={s.accent} onChange={(v) => setSetting('accent', v)} options={[['pink', '🩷 وردي'], ['purple', '💜 بنفسجي'], ['peach', '🧡 خوخي'], ['mint', '💚 نعناعي'], ['sky', '💙 سماوي']]} />
@@ -159,7 +160,7 @@ function ParentHome() {
           <Seg label="حجم خط المصحف" value={s.quranFont} onChange={(v) => setSetting('quranFont', v)} options={[['normal', 'عادي'], ['big', 'كبير'], ['xbig', 'كبير جداً']]} />
           <Seg label="تكرار الآية في وضع الاستماع" value={s.repeatCount} onChange={(v) => setSetting('repeatCount', v)} options={[[1, '١'], [3, '٣'], [5, '٥']]} />
           <h3 style={{ marginTop: 16 }}>سور المقرّر (حسب خطة المدرسة)</h3>
-          <p className="small muted">اختر السور المطلوبة هذا الفصل. الافتراضي يبدأ بسورة الليل.</p>
+          <p className="small muted">اختر السور المطلوبة هذا الفصل (الخطة الافتراضية مقترحة حسب الصف، ويمكن تعديلها حسب خطة المدرسة). وكل سور المصحف متاحة في قسم «كل السور».</p>
           <div className="row">
             {Object.entries(SURAH_NAMES).map(([n, name]) => {
               const on = plan.includes(+n);

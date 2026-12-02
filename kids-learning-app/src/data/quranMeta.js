@@ -11,12 +11,47 @@ export const RECITERS = [
   { id: 'abdulbasit', name: 'عبد الباسط عبد الصمد', note: 'مرتّل', folder: 'Abdul_Basit_Murattal_192kbps', alt: { ed: 'ar.abdulbasitmurattal', br: 192 } },
 ];
 
-// مقرر الصف الثاني الابتدائي (يبدأ الفصل الأول بسورة الليل) + مراجعة سور الصف الأول
-export const GRADE2_PLAN = {
-  1: [92, 91, 90, 89],
-  2: [88, 87, 86, 85],
+// خطة حفظ مقترحة لكل صف (الصف الثاني يبدأ بسورة الليل حسب توزيع المنهج) — قابلة للتعديل من ركن ولي الأمر
+export const GRADE_PLANS = {
+  1: { 1: [1, 114, 113, 112, 111, 110, 109, 108], 2: [107, 106, 105, 104, 103, 102, 101, 100, 99, 98, 97, 96, 95, 94, 93] },
+  2: { 1: [92, 91, 90, 89], 2: [88, 87, 86, 85] },
+  3: { 1: [84, 83, 82, 81], 2: [80, 79, 78] },
+  4: { 1: [67, 68], 2: [69, 70, 71] },
+  5: { 1: [72, 73, 74, 75], 2: [76, 77] },
+  6: { 1: [58, 59, 60, 61], 2: [62, 63, 64, 65, 66] },
 };
-export const REVIEW_SURAHS = [1, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105, 104, 103, 102, 101, 100, 99, 98, 97, 96, 95, 94, 93];
+export const GRADE2_PLAN = GRADE_PLANS[2];
+export function planFor(grade = 2, sem = 1) { return (GRADE_PLANS[grade] || GRADE_PLANS[2])[sem] || []; }
+/** سور الصفوف السابقة للمراجعة */
+export function reviewFor(grade = 2) {
+  const out = [];
+  for (let g = 1; g < grade; g++) out.push(...GRADE_PLANS[g][1], ...GRADE_PLANS[g][2]);
+  return out.length ? out : [1, 114, 113, 112];
+}
+export const REVIEW_SURAHS = reviewFor(2);
+
+let indexCache = null;
+export async function loadIndex() {
+  if (indexCache) return indexCache;
+  indexCache = (await import('./quranIndex.json')).default;
+  return indexCache;
+}
+/** رقم صفحة المصحف لآية معيّنة */
+export function pageOf(index, surah, ayah) {
+  const p = index.pages;
+  let lo = 0, hi = p.length - 1, ans = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const [s, a] = p[mid];
+    if (s < surah || (s === surah && a <= ayah)) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return ans + 1;
+}
+export function juzOf(index, surah, ayah) {
+  let j = 0;
+  index.juz.forEach((x, i) => { const [s, a] = x.first; if (s < surah || (s === surah && a <= ayah)) j = i; });
+  return j + 1;
+}
 
 let cache = null;
 export async function loadQuran() {

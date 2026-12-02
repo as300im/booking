@@ -1,22 +1,39 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { useNav, TopBar, Stars } from '../components/ui.jsx';
-import { SUBJECTS } from '../data/subjects.js';
+import { subjectsFor, GRADE_NAMES } from '../data/subjects.js';
 import { sfx } from '../lib/sfx.js';
 import { num } from '../lib/arabic.js';
 
-export default function Subject({ id }) {
+export default function Subject({ id, grade: g0 }) {
   const { state } = useStore();
   const nav = useNav();
-  const s = SUBJECTS.find((x) => x.id === id);
+  const [grade, setGrade] = useState(g0 || state.profile.grade || 2);
+  const s = subjectsFor(grade).find((x) => x.id === id);
   const [sem, setSem] = useState(state.settings.semester || 0);
-  if (!s) return null;
+  const gradeBar = (
+    <div className="pill-tabs">
+      {[1, 2, 3, 4, 5, 6].map((g) => (
+        <button key={g} className={grade === g ? 'on' : ''} onClick={() => { sfx.tap(); setGrade(g); }}>الصف {GRADE_NAMES[g]}{g === state.profile.grade ? ' ⭐' : ''}</button>
+      ))}
+    </div>
+  );
+  if (!s) {
+    return (
+      <div>
+        <TopBar title="المادة" />
+        {gradeBar}
+        <div className="card center"><div style={{ fontSize: 60 }}>📭</div><p>هذه المادة تبدأ من الصف الرابع.</p></div>
+      </div>
+    );
+  }
   const hasSem = s.units.some((u) => u.sem);
   const units = s.units.filter((u) => !hasSem || sem === 0 || !u.sem || u.sem === sem);
 
   return (
     <div>
-      <TopBar title={`${s.emoji} ${s.name}`} sub="اختاري الدرس" right={<button className="icon-btn" onClick={() => nav.go('videos', { subjectId: s.id })} aria-label="فيديوهات">🎬</button>} />
+      <TopBar title={`${s.emoji} ${s.name}`} sub={`الصف ${GRADE_NAMES[grade]} — اختاري الدرس`} right={<button className="icon-btn" onClick={() => nav.go('videos', { subjectId: s.id, grade })} aria-label="فيديوهات">🎬</button>} />
+      {gradeBar}
       {hasSem && (
         <div className="pill-tabs">
           {[[1, 'الفصل الأول'], [2, 'الفصل الثاني'], [0, 'كل الدروس']].map(([v, l]) => (
