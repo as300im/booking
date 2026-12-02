@@ -40,18 +40,18 @@ reader off
 selftest app
 
 echo "=== phase 2: reader reads a store screen"
-reader on
 adb shell am force-stop sa.wafir.app; sleep 2
+reader on
 adb shell am start -W -n sa.wafir.app/.TestStoreActivity >/dev/null
 sleep 8
 adb shell input swipe 160 500 160 300; sleep 4
-adb shell run-as sa.wafir.app cat files/caps.json | head -c 600; echo
+echo "captured: $(adb shell run-as sa.wafir.app cat files/caps.json | head -c 700)"
 reader off
 selftest reader
 
 echo "=== phase 3: app opened with the reader on"
-reader on
 adb shell am force-stop sa.wafir.app; sleep 2
+reader on
 adb logcat -c
 adb shell am start -W -n sa.wafir.app/.MainActivity >/dev/null
 sleep 12
