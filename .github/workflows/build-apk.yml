@@ -103,3 +103,54 @@ jobs:
           gh release create "build-log-${{ github.run_number }}" gradle-build.log \
             --target "${{ github.sha }}" --prerelease \
             --title "سجل بناء فاشل ${{ github.run_number }}" --notes "سجل للتشخيص" || true
+
+  install-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: kids-learning-app/scripts
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: bustani-apk
+          path: apk
+
+      - name: تجهيز
+        run: |
+          cp apk/bustani-v*.apk bustani.apk
+          cp kids-learning-app/scripts/install-test.sh .
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: اختبار على أندرويد ١٣
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: ./install-test.sh 33
+
+      - name: اختبار على أندرويد ١٤
+        if: always()
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: ./install-test.sh 34
+
+      - name: نشر نتيجة الاختبار
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls report-*.txt screen-*.png 2>/dev/null || true
+          gh release create "install-test-${{ github.run_number }}" report-*.txt screen-*.png \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "اختبار تثبيت ${{ github.run_number }}" --notes "نتيجة تثبيت التطبيق وتشغيله على محاكي أندرويد" || true
