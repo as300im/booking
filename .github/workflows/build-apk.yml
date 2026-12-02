@@ -62,7 +62,10 @@ jobs:
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee ../gradle-build.log
 
       - name: تجهيز الملف
-        run: cp android/app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+          # نسخة باسم ثابت حتى يعمل رابط «آخر إصدار» دائماً
+          cp "$APK_NAME" bustani.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -79,13 +82,13 @@ jobs:
           تطبيق بستاني التعليمي للمرحلة الابتدائية.
 
           طريقة التثبيت على التابلت:
-          1. حمّل ملف $APK_NAME من الأسفل.
+          1. افتح هذا الرابط من متصفح Chrome على التابلت: https://github.com/as300im/booking/releases/latest/download/bustani.apk
           2. افتحه، واسمح بتثبيت التطبيقات من هذا المصدر عند السؤال.
           3. بعد ذلك تصل التحديثات تلقائياً داخل التطبيق دون إعادة التثبيت.
 
           <!-- bustani-meta {"build": ${{ github.run_number }}, "nativeLevel": $NATIVE_LEVEL} -->
           NOTES
-          gh release create "$TAG" "$APK_NAME" web-bundle.zip \
+          gh release create "$TAG" "$APK_NAME" bustani.apk web-bundle.zip \
             --target "${{ github.sha }}" \
             --title "بستاني $TAG" \
             --latest \

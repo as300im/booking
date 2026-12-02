@@ -33,7 +33,7 @@ export async function latestRelease() {
   const rel = await r.json();
   const meta = parseMeta(rel.body);
   const zip = (rel.assets || []).find((a) => a.name === 'web-bundle.zip');
-  const apk = (rel.assets || []).find((a) => a.name.endsWith('.apk'));
+  const apk = (rel.assets || []).find((a) => a.name === 'bustani.apk') || (rel.assets || []).find((a) => a.name.endsWith('.apk'));
   return { build: Number(meta.build || 0), nativeLevel: Number(meta.nativeLevel || 0), zipUrl: zip?.browser_download_url, apkUrl: apk?.browser_download_url, name: rel.name };
 }
 
