@@ -447,7 +447,7 @@ function selftest(){
     click('#sort button[data-s="unit"]');log(document.querySelector('#sort .on').getAttribute('data-s')==='unit','sort by unit');click('#sort button[data-s="price"]');
     click('[data-rm="2"]');log(D.items.length===2&&document.querySelectorAll('.item').length===2,'remove item');
     console.log('WAFIR_TEST fetching product images...');
-    return offSearch('حليب');
+    return Promise.race([offSearch('حليب'),wait(60000).then(function(){offErr.push('timeout 60s');return []})]);
   }).then(function(list){
     var netOnly=!list.length&&offErr.length&&offErr.every(function(e){return /503|429|network|timeout/.test(e)});if(netOnly){var w='WAFIR_TEST WARN product image service busy :: '+offErr.join(' | ');out.push(w);console.log(w);return}
     log(list.length>0,'product image search (Open Food Facts)',list.length+' results'+(list[0]?' first='+list[0].th:'')+(offErr.length?' errors='+offErr.join(' | '):''));
