@@ -84,7 +84,7 @@ function wordSim(expectedVariants, heard) {
 
 function threshold(len) {
   if (len <= 2) return 0.5;
-  if (len <= 3) return 0.6;
+  if (len <= 3) return 0.7;
   return 0.7;
 }
 

@@ -4,7 +4,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { useStore, todayKey, BADGES } from './lib/store.jsx';
 import { NavCtx, ConfettiHost, ToastHost, Modal, toast, fireConfetti } from './components/ui.jsx';
-import { stopSpeaking, onTtsError, openTtsInstall } from './lib/speech.js';
+import { stopSpeaking, onTtsError, openTtsInstall, checkArabicVoice } from './lib/speech.js';
 import { stopAudio } from './lib/quranAudio.js';
 import { isNative } from './lib/platform.js';
 import { sfx } from './lib/sfx.js';
@@ -69,6 +69,8 @@ export default function App() {
   useEffect(() => {
     if (isNative) SplashScreen.hide().catch(() => {});
     onTtsError(() => setTtsWarn(true));
+    // التأكد من وجود صوت عربي على الجهاز
+    if (isNative) setTimeout(() => { checkArabicVoice().then((ok) => { if (!ok) setTtsWarn(true); }); }, 2500);
   }, []);
 
   // شريط الحالة حسب الوضع الداكن
@@ -148,7 +150,7 @@ export default function App() {
       {ttsWarn && (
         <Modal onClose={() => setTtsWarn(false)}>
           <h2>🔈 الصوت العربي غير مثبت</h2>
-          <p>لكي يقرأ التطبيق الدروس بصوت واضح، ثبّتي محرك "Google Speech Services" واختاري اللغة العربية من إعدادات الجهاز.</p>
+          <p>لكي يقرأ التطبيق الدروس بصوت عربي واضح: من إعدادات الجهاز ← الإدارة العامة ← تحويل النص إلى كلام، اختر محرك «Google» (خدمات الكلام من Google) ثم نزّل اللغة العربية.</p>
           <button className="btn block" onClick={() => { openTtsInstall(); setTtsWarn(false); }}>فتح إعدادات الصوت</button>
         </Modal>
       )}
