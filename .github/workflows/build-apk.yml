@@ -1,0 +1,84 @@
+name: بناء تطبيق بستاني (APK)
+
+on:
+  push:
+    branches: [claude/educational-app-kids-7spr69, main]
+    paths:
+      - 'kids-learning-app/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: kids-learning-app
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      APK_NAME: bustani-v1.0.${{ github.run_number }}.apk
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kids-learning-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: تثبيت الحزم
+        run: npm ci
+
+      - name: بناء واجهة التطبيق
+        run: npm run build
+
+      - name: مزامنة أندرويد
+        run: npx cap sync android
+
+      - name: بناء ملف APK
+        working-directory: kids-learning-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee ../gradle-build.log
+
+      - name: تجهيز الملف
+        run: cp android/app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bustani-apk
+          path: kids-learning-app/${{ env.APK_NAME }}
+
+      - name: نشر الإصدار
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "bustani-v1.0.${{ github.run_number }}" "$APK_NAME" \
+            --target "${{ github.sha }}" \
+            --title "بستاني v1.0.${{ github.run_number }}" \
+            --latest \
+            --notes "تطبيق بستاني التعليمي للصف الثاني الابتدائي.
+
+          طريقة التثبيت على التابلت:
+          1. حمّل ملف $APK_NAME من الأسفل.
+          2. افتحه، واسمح بتثبيت التطبيقات من هذا المصدر عند السؤال.
+          3. التحديثات القادمة تُثبَّت فوق النسخة القديمة دون فقدان التقدّم."
+
+      - name: رفع سجل البناء عند الفشل
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch gradle-build.log
+          gh release create "build-log-${{ github.run_number }}" gradle-build.log \
+            --target "${{ github.sha }}" --prerelease \
+            --title "سجل بناء فاشل ${{ github.run_number }}" --notes "سجل للتشخيص" || true

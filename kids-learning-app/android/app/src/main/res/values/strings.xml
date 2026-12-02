@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">بستاني</string>
+    <string name="title_activity_main">بستاني</string>
+    <string name="package_name">com.bustani.kids</string>
+    <string name="custom_url_scheme">com.bustani.kids</string>
+</resources>

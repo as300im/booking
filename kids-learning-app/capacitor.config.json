@@ -1,0 +1,16 @@
+{
+  "appId": "com.bustani.kids",
+  "appName": "بستاني",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#fff5fa"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#ff5fa2",
+      "showSpinner": false
+    }
+  }
+}
