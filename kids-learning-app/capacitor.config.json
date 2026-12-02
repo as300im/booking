@@ -11,6 +11,15 @@
       "launchShowDuration": 1200,
       "backgroundColor": "#ff5fa2",
       "showSpinner": false
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "resetWhenUpdate": true,
+      "appReadyTimeout": 15000,
+      "autoDeletePrevious": true,
+      "autoDeleteFailed": true,
+      "shakeMenu": false
     }
   }
 }

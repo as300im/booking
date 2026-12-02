@@ -9,6 +9,8 @@ import { stopAudio } from './lib/quranAudio.js';
 import { isNative } from './lib/platform.js';
 import { sfx } from './lib/sfx.js';
 import { num } from './lib/arabic.js';
+import { checkAndDownload, applyNow } from './lib/updater.js';
+import { openExternal } from './lib/media.js';
 
 import Onboarding from './screens/Onboarding.jsx';
 import Home from './screens/Home.jsx';
@@ -45,6 +47,8 @@ export default function App() {
   const [breakOn, setBreakOn] = useState(false);
   const [limitHit, setLimitHit] = useState(false);
   const [ttsWarn, setTtsWarn] = useState(false);
+  const [upd, setUpd] = useState(null);
+  const lastCheck = useRef(0);
   const activeMinutes = useRef(0);
   const top = stack[stack.length - 1];
 
@@ -75,6 +79,25 @@ export default function App() {
     // التأكد من وجود صوت عربي على الجهاز
     if (isNative) setTimeout(() => { checkArabicVoice().then((ok) => { if (!ok) setTtsWarn(true); }); }, 2500);
   }, []);
+
+  // التحديث التلقائي: عند التشغيل وعند العودة للتطبيق (كل ٣ ساعات على الأكثر)
+  useEffect(() => {
+    if (!isNative || state.settings.autoUpdate === false) return;
+    const run = async () => {
+      if (Date.now() - lastCheck.current < 3 * 3600 * 1000) return;
+      lastCheck.current = Date.now();
+      const r = await checkAndDownload();
+      if (r.status === 'downloaded') setUpd(r);
+      if (r.status === 'native') {
+        let seen = '';
+        try { seen = localStorage.getItem('bustani_native_prompt') || ''; } catch { /* تجاهل */ }
+        if (seen !== String(r.latest.build)) setUpd(r);
+      }
+    };
+    const t = setTimeout(run, 4000);
+    const h = CapApp.addListener('appStateChange', (s) => { if (s.isActive) run(); });
+    return () => { clearTimeout(t); h.then((x) => x.remove()); };
+  }, [state.settings.autoUpdate]);
 
   // شريط الحالة حسب الوضع الداكن
   useEffect(() => {
@@ -150,6 +173,25 @@ export default function App() {
       <ToastHost />
       {breakOn && <EyeBreak onDone={() => setBreakOn(false)} />}
       {limitHit && <LimitReached onUnlock={unlock} pin={state.settings.pin} />}
+      {upd?.status === 'downloaded' && (
+        <div style={{ position: 'fixed', top: 'calc(10px + var(--safe-t))', insetInline: 12, zIndex: 150, display: 'flex', justifyContent: 'center' }}>
+          <div className="bubble pop" style={{ flex: 'none', maxWidth: 620, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <span>✨ تحديث جديد جاهز! سيُطبَّق تلقائياً عند إغلاق التطبيق</span>
+            <button className="btn sm" onClick={() => applyNow(upd.bundle)}>🔄 طبّقيه الآن</button>
+            <button className="btn ghost sm" onClick={() => setUpd(null)}>لاحقاً</button>
+          </div>
+        </div>
+      )}
+      {upd?.status === 'native' && (
+        <Modal onClose={() => { try { localStorage.setItem('bustani_native_prompt', String(upd.latest.build)); } catch { /* تجاهل */ } setUpd(null); }}>
+          <h2>🎁 تحديث كبير متاح</h2>
+          <p>هذا التحديث يضيف ميزات تحتاج تثبيت التطبيق مرة واحدة. حمّليه ثم افتحيه واضغطي «تحديث» — يبقى كل تقدّمكِ كما هو.</p>
+          <div className="row">
+            <button className="btn" onClick={() => { openExternal(upd.latest.apkUrl); setUpd(null); }}>📥 تحميل التحديث</button>
+            <button className="btn ghost" onClick={() => { try { localStorage.setItem('bustani_native_prompt', String(upd.latest.build)); } catch { /* تجاهل */ } setUpd(null); }}>لاحقاً</button>
+          </div>
+        </Modal>
+      )}
       {ttsWarn && (
         <Modal onClose={() => setTtsWarn(false)}>
           <h2>🔈 الصوت العربي غير مثبت</h2>

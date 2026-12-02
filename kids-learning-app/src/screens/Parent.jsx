@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore, todayKey } from '../lib/store.jsx';
 import { TopBar, toast, Modal } from '../components/ui.jsx';
 import { ALL_SUBJECTS, GRADE_NAMES, gradeLabel } from '../data/subjects.js';
@@ -6,6 +6,8 @@ import { RECITERS, planFor } from '../data/quranMeta.js';
 import { AI_MODELS, testKey, friendlyError } from '../lib/ai.js';
 import { num } from '../lib/arabic.js';
 import { checkArabicVoice, openTtsInstall } from '../lib/speech.js';
+import { checkAndDownload, applyNow, nativeInfo, WEB_BUILD } from '../lib/updater.js';
+import { openExternal } from '../lib/media.js';
 
 const SURAH_NAMES = { 1: 'الفاتحة', 58: 'المجادلة', 59: 'الحشر', 60: 'الممتحنة', 61: 'الصف', 62: 'الجمعة', 63: 'المنافقون', 64: 'التغابن', 65: 'الطلاق', 66: 'التحريم', 67: 'الملك', 68: 'القلم', 69: 'الحاقة', 70: 'المعارج', 71: 'نوح', 72: 'الجن', 73: 'المزمل', 74: 'المدثر', 75: 'القيامة', 76: 'الإنسان', 77: 'المرسلات', 78: 'النبأ', 79: 'النازعات', 80: 'عبس', 81: 'التكوير', 82: 'الانفطار', 83: 'المطففين', 84: 'الانشقاق', 85: 'البروج', 86: 'الطارق', 87: 'الأعلى', 88: 'الغاشية', 89: 'الفجر', 90: 'البلد', 91: 'الشمس', 92: 'الليل', 93: 'الضحى', 94: 'الشرح', 95: 'التين', 96: 'العلق', 97: 'القدر', 98: 'البينة', 99: 'الزلزلة', 100: 'العاديات', 101: 'القارعة', 102: 'التكاثر', 103: 'العصر', 104: 'الهمزة', 105: 'الفيل', 106: 'قريش', 107: 'الماعون', 108: 'الكوثر', 109: 'الكافرون', 110: 'النصر', 111: 'المسد', 112: 'الإخلاص', 113: 'الفلق', 114: 'الناس' };
 
@@ -81,7 +83,7 @@ function ParentHome() {
     <div className="stack">
       <TopBar title="👨‍👩‍👧 ركن ولي الأمر" sub={`${state.profile.name} — ${gradeLabel(state.profile.grade)}`} />
       <div className="pill-tabs">
-        {[['report', '📊 التقرير'], ['child', '👧 الطفلة والمظهر'], ['quran', '📖 القرآن'], ['ai', '🤖 الذكاء الاصطناعي'], ['safety', '⏱️ الوقت والأمان'], ['data', '💾 البيانات']].map(([k, l]) => (
+        {[['report', '📊 التقرير'], ['child', '👧 الطفلة والمظهر'], ['quran', '📖 القرآن'], ['ai', '🤖 الذكاء الاصطناعي'], ['safety', '⏱️ الوقت والأمان'], ['update', '🔄 التحديثات'], ['data', '💾 البيانات']].map(([k, l]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -201,6 +203,8 @@ function ParentHome() {
         </div>
       )}
 
+      {tab === 'update' && <Updates autoUpdate={s.autoUpdate !== false} setAuto={(v) => setSetting('autoUpdate', v)} />}
+
       {tab === 'data' && (
         <div className="card stack">
           <p className="small">كل البيانات محفوظة على هذا الجهاز. يمكنك أخذ نسخة احتياطية (بدون المفاتيح) واستعادتها لاحقاً.</p>
@@ -221,6 +225,33 @@ function ParentHome() {
           </div>
         </Modal>
       )}
+    </div>
+  );
+}
+
+function Updates({ autoUpdate, setAuto }) {
+  const [info, setInfo] = useState(null);
+  const [res, setRes] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { nativeInfo().then(setInfo).catch(() => {}); }, []);
+  const check = async () => { setBusy(true); setRes(await checkAndDownload()); setBusy(false); };
+  const msg = !res ? '' : {
+    web: 'التحديث التلقائي يعمل داخل التطبيق المثبّت على الجهاز فقط.',
+    uptodate: '✅ لديكِ أحدث نسخة.',
+    downloaded: `✨ تم تنزيل التحديث (${res.latest?.name || ''}) وسيُطبَّق عند إغلاق التطبيق.`,
+    native: '🎁 يوجد تحديث يحتاج تثبيت التطبيق مرة واحدة.',
+    error: `تعذّر التحقق الآن (تأكدي من الإنترنت). ${res.error || ''}`,
+  }[res.status];
+  return (
+    <div className="card stack">
+      <h3>🔄 التحديث التلقائي</h3>
+      <p className="small">التطبيق يتحقق من التحديثات عند فتحه، وينزّل الدروس والميزات الجديدة في الخلفية، ثم يطبّقها تلقائياً عند إغلاقه — بدون إعادة تثبيت. أما التحديثات النادرة التي تغيّر أجزاء أندرويد الأساسية فتحتاج تثبيتاً بضغطة واحدة.</p>
+      <div className="toggle"><span>التحديث التلقائي</span><button className={`switch ${autoUpdate ? 'on' : ''}`} onClick={() => setAuto(!autoUpdate)} aria-label="التحديث التلقائي" /></div>
+      <div className="small muted">إصدار التطبيق: {info?.version || '—'} — إصدار المحتوى: {WEB_BUILD || 'تجريبي'}</div>
+      <button className="btn" disabled={busy} onClick={check}>{busy ? '...جاري التحقق' : '🔍 التحقق من التحديثات الآن'}</button>
+      {msg && <div className="notice">{msg}</div>}
+      {res?.status === 'downloaded' && <button className="btn ok" onClick={() => applyNow(res.bundle)}>🔄 طبّقي التحديث الآن</button>}
+      {res?.status === 'native' && <button className="btn warn" onClick={() => openExternal(res.latest.apkUrl)}>📥 تحميل التحديث وتثبيته</button>}
     </div>
   );
 }

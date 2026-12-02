@@ -12,6 +12,10 @@ import '@fontsource/amiri-quran/arabic-400.css';
 import './styles.css';
 import { StoreProvider } from './lib/store.jsx';
 import App from './App.jsx';
+import { notifyReady } from './lib/updater.js';
+
+// إبلاغ نظام التحديث أن النسخة الحالية تعمل بنجاح
+notifyReady();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -20,7 +20,7 @@ jobs:
         working-directory: kids-learning-app
     env:
       VERSION_CODE: ${{ github.run_number }}
-      APK_NAME: bustani-v1.0.${{ github.run_number }}.apk
+      VITE_BUILD: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,11 +35,22 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: تحديد رقم الإصدار
+        run: |
+          LEVEL=$(cat native-level.txt | tr -d '[:space:]')
+          echo "NATIVE_LEVEL=$LEVEL" >> "$GITHUB_ENV"
+          echo "VITE_NATIVE_LEVEL=$LEVEL" >> "$GITHUB_ENV"
+          echo "APK_NAME=bustani-v1.$LEVEL.${{ github.run_number }}.apk" >> "$GITHUB_ENV"
+          echo "TAG=bustani-v1.$LEVEL.${{ github.run_number }}" >> "$GITHUB_ENV"
+
       - name: تثبيت الحزم
         run: npm ci
 
       - name: بناء واجهة التطبيق
         run: npm run build
+
+      - name: حزمة التحديث التلقائي
+        run: cd dist && zip -qr ../web-bundle.zip . && cd .. && ls -la web-bundle.zip
 
       - name: مزامنة أندرويد
         run: npx cap sync android
@@ -56,22 +67,29 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: bustani-apk
-          path: kids-learning-app/${{ env.APK_NAME }}
+          path: |
+            kids-learning-app/${{ env.APK_NAME }}
+            kids-learning-app/web-bundle.zip
 
       - name: نشر الإصدار
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "bustani-v1.0.${{ github.run_number }}" "$APK_NAME" \
-            --target "${{ github.sha }}" \
-            --title "بستاني v1.0.${{ github.run_number }}" \
-            --latest \
-            --notes "تطبيق بستاني التعليمي للصف الثاني الابتدائي.
+          cat > notes.md <<NOTES
+          تطبيق بستاني التعليمي للمرحلة الابتدائية.
 
           طريقة التثبيت على التابلت:
           1. حمّل ملف $APK_NAME من الأسفل.
           2. افتحه، واسمح بتثبيت التطبيقات من هذا المصدر عند السؤال.
-          3. التحديثات القادمة تُثبَّت فوق النسخة القديمة دون فقدان التقدّم."
+          3. بعد ذلك تصل التحديثات تلقائياً داخل التطبيق دون إعادة التثبيت.
+
+          <!-- bustani-meta {"build": ${{ github.run_number }}, "nativeLevel": $NATIVE_LEVEL} -->
+          NOTES
+          gh release create "$TAG" "$APK_NAME" web-bundle.zip \
+            --target "${{ github.sha }}" \
+            --title "بستاني $TAG" \
+            --latest \
+            --notes-file notes.md
 
       - name: رفع سجل البناء عند الفشل
         if: failure()

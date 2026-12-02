@@ -9,7 +9,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // رقم الإصدار يزيد تلقائياً مع كل بناء في GitHub Actions حتى يمكن التحديث فوق النسخة القديمة
         versionCode((System.getenv("VERSION_CODE") ?: "1").toInteger())
-        versionName "1.0." + (System.getenv("VERSION_CODE") ?: "1")
+        versionName "1." + (System.getenv("NATIVE_LEVEL") ?: "1") + "." + (System.getenv("VERSION_CODE") ?: "1")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

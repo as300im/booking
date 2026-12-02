@@ -32,6 +32,7 @@ export const defaultState = () => ({
     breakEvery: 20, // دقائق بين استراحات العين (0 = إيقاف)
     dailyLimit: 0, // دقائق في اليوم (0 = بلا حد)
     allowSolve: true,
+    autoUpdate: true,
     pin: '',
     aiKey: '',
     aiModel: 'claude-opus-5-5',
