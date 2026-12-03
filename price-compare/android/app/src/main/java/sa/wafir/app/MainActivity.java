@@ -74,8 +74,12 @@ public class MainActivity extends Activity {
             }
         });
         if (state != null) web.restoreState(state);
-        else web.loadUrl("file:///android_asset/index.html"
-                + (getIntent().getBooleanExtra("selftest", false) ? "#selftest" : ""));
+        else {
+            String pc = getIntent().getStringExtra("pc");
+            web.loadUrl("file:///android_asset/index.html"
+                    + (pc != null ? "?pc=" + Uri.encode(pc) : "")
+                    + (getIntent().getBooleanExtra("selftest", false) ? "#selftest" : ""));
+        }
     }
 
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());

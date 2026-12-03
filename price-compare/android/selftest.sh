@@ -23,10 +23,10 @@ reader() { # on|off
   fi
   sleep 3
 }
-selftest() { # phase name
+selftest() { # phase [extra am args]
   adb shell am force-stop sa.wafir.app; sleep 2
   adb logcat -c
-  adb shell am start -W -n sa.wafir.app/.MainActivity --ez selftest true >/dev/null
+  adb shell am start -W -n sa.wafir.app/.MainActivity --ez selftest true "${@:2}" >/dev/null
   for i in $(seq 1 120); do
     adb logcat -d -s WAFIR:I | grep -q "WAFIR_TEST DONE" && break
     sleep 2
@@ -35,9 +35,14 @@ selftest() { # phase name
   adb logcat -d | grep -iE "Uncaught|FATAL EXCEPTION" | head -10
 }
 
-echo "=== phase 1: app, reader off"
+# a fake "computer" that the app links to (the emulator reaches the host at 10.0.2.2)
+python3 price-compare/pc/wafir_pc.py --serve-only --token testtok --port 8765 --data price-compare/pc/test_captured.json >/dev/null 2>&1 &
+sleep 2
+curl -s http://127.0.0.1:8765/testtok/captured.json | head -c 120; echo
+
+echo "=== phase 1: app, reader off, linked to the PC server"
 reader off
-selftest app
+selftest app --es pc 10.0.2.2:8765/testtok
 
 echo "=== phase 2: reader reads a store screen"
 adb shell am force-stop sa.wafir.app; sleep 2

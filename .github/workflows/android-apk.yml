@@ -76,6 +76,7 @@ jobs:
           grep -q "WAFIR_TEST \[app\] DONE pass=[0-9]* fail=0" result-*.txt
           grep -q "WAFIR_TEST \[reader\] DONE pass=[0-9]* fail=0" result-*.txt
           grep -q "WAFIR_TEST \[reader\] PASS auto price shown on card" result-*.txt
+          grep -q "WAFIR_TEST \[app\] PASS PC price shown on card" result-*.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -84,8 +85,19 @@ jobs:
             shot-*.png
             result-*.txt
 
+  pc-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python price-compare/pc/test_wafir_pc.py
+
   release:
-    needs: test
+    needs: [test, pc-script]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

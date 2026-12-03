@@ -8,6 +8,7 @@
         </intent>
     </queries>
     <application
+        android:usesCleartextTraffic="true"
         android:label="وفّر"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"

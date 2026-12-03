@@ -136,7 +136,7 @@ h1{font-size:28px;font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:16px 
   <div class="wrap">
     <div class="brand">
       <div class="logo"><b>و</b><div><strong style="font:700 22px 'Readex Pro',Tahoma">وفّر</strong><div style="font-size:14px;opacity:.8">قارن البقالة بين التطبيقات</div></div></div>
-      <button class="ico" id="setBtn" type="button">رسوم التوصيل</button>
+      <div style="display:flex;flex-direction:column;align-items:flex-end"><button class="ico" id="setBtn" type="button">رسوم التوصيل</button><button class="ico" id="pcBtn" type="button" style="margin-top:6px">ربط الكمبيوتر</button></div>
     </div>
     <h1>قائمة مشترياتك، وأرخص تطبيق لكل غرض</h1>
     <p class="sub">افتح كل تطبيق من هنا، سجّل السعر اللي تشوفه، ووفّر يحسب لك الأرخص وأوفر طريقة للطلب.</p>
@@ -189,6 +189,18 @@ h1{font-size:28px;font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:16px 
   </div>
 </form></div>
 
+<div class="modal" id="pcdlg" hidden><form class="dlg" id="pcf" novalidate>
+  <h2>ربط الكمبيوتر</h2>
+  <p class="note" style="margin:0">شغّل سكربت وفّر على الكمبيوتر، وانسخ العنوان الظاهر فيه وحطّه هنا. الجوال والكمبيوتر لازم يكونون على نفس الواي فاي.</p>
+  <label>عنوان الكمبيوتر<input id="pca" inputmode="url" dir="ltr" autocomplete="off" placeholder="192.168.1.5:8765/ab12cd"></label>
+  <div class="note" id="pcs" style="margin-top:8px"></div>
+  <div class="bar">
+    <button class="btn" type="submit">حفظ وربط</button>
+    <button class="btn ghost" type="button" id="pccancel">إغلاق</button>
+    <button class="btn ghost" type="button" id="pcoff" style="color:var(--warn)">فصل</button>
+  </div>
+</form></div>
+
 <div class="modal" id="sdlg" hidden><form class="dlg" id="sf" novalidate>
   <h2>رسوم التوصيل في كل تطبيق</h2>
   <p class="note" style="margin:0">اكتب الرسوم كما تظهر لك في كل تطبيق، والحد اللي يصير بعده التوصيل مجاني (اتركه فاضي إذا ما فيه).</p>
@@ -234,12 +246,12 @@ window.wafirState=function(json,on){try{CAPS=JSON.parse(json)||[]}catch(e){CAPS=
 function loadCaps(){return CAPS}
 function nrm(s){return String(s||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/(^|\s)ال/g,'$1')}
 function matchItem(q,c){if(c.q===q)return true;var n=nrm(c.n),w=nrm(q).split(/\s+/).filter(Boolean);if(w.length&&w.every(function(x){return n.indexOf(x)>=0}))return true;var en=EN[q]||EN[q.replace(/^ال/,'')];return !!en&&(' '+n+' ').indexOf(en)>=0}
-function capsFor(q,sid){return CAPS.filter(function(c){return c.s===sid&&isFinite(c.p)&&c.p>0&&matchItem(q,c)}).sort(function(a,b){return a.p-b.p})}
+function capsFor(q,sid){return allCaps().filter(function(c){return c.s===sid&&isFinite(c.p)&&c.p>0&&matchItem(q,c)}).sort(function(a,b){return a.p-b.p})}
 function sizeIn(n){var m=String(n||'').match(/[\d.,]+\s*(كغ|كيلو|kg|لتر|مل|ml|غ|جم|جرام|g|ltr|l|حبة|حبات)/i);return m?m[0]:''}
 function offer(q,st){var p=(D.prices[q]||{})[st.id];
   if(p&&isFinite(p.price))return {store:st,q:q,price:p.price,qty:p.qty,name:p.name,img:p.img,t:p.t,old:p.old,auto:false};
   var a=capsFor(q,st.id)[0];if(!a)return null;
-  return {store:st,q:q,price:a.p,qty:sizeIn(a.n),name:a.n,img:a.img,t:a.t,old:a.o,auto:true}}
+  return {store:st,q:q,price:a.p,qty:sizeIn(a.n),name:a.n,img:a.img,t:a.t,old:a.o,auto:true,src:a.src||'phone'}}
 function unitOf(o){var m=String(o.qty||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).match(/([\d.]+)\s*(كغ|كيلو|kg|لتر|ل|غ|جم|جرام|g|مل|ml|l|ltr|حبة|حبه)?/i);if(!m)return null;var n=+m[1],u=(m[2]||'حبة').toLowerCase();if(/كغ|كيلو|kg/.test(u)){n*=1000;u='غ'}else if(/لتر|^ل$|^l$|^ltr$/.test(u)){n*=1000;u='مل'}else if(/جم|جرام|^g$/.test(u))u='غ';else if(/ml/.test(u))u='مل';if(!n)return null;return (u==='غ'||u==='مل')?{v:o.price/(n/100),l:'100 '+u}:{v:o.price/n,l:'حبة'}}
 
 /* ---------- product images: Open Food Facts (free, open data) ---------- */
@@ -251,6 +263,20 @@ var CATG={cream:'creams',laban:'fermented-milk-drinks',milk:'milks',bread:'bread
 var offMem={},offWait={},offErr=[];
 function getJSON(url,ms){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',url,true);x.timeout=ms||15000;x.onload=function(){if(x.status>=200&&x.status<300){try{res(JSON.parse(x.responseText))}catch(e){rej(new Error('bad json'))}}else rej(new Error('HTTP '+x.status))};x.onerror=function(){rej(new Error('network'))};x.ontimeout=function(){rej(new Error('timeout'))};x.send()})}
 function mapOff(j){var out=[],seen={};(j.products||[]).forEach(function(p){var th=p.image_front_small_url,im=p.image_front_url||th;if(!th||seen[th])return;seen[th]=1;out.push({img:im,th:th,name:p.product_name_ar||p.product_name||'',brand:(p.brands||'').split(',')[0],qty:p.quantity||''})});return out}
+var PC=[],PC_OK=null,PCADDR='',pcSig='';
+try{PCADDR=localStorage.getItem('wafir_pc')||''}catch(e){}
+(function(){var m=location.search.match(/[?&]pc=([^&]+)/);if(m){try{PCADDR=decodeURIComponent(m[1])}catch(e){}}})();
+function pcUrl(){var a=PCADDR.trim().replace(/^https?:\/\//,'').replace(/\/+$/,'');return a?'http://'+a+'/captured.json':''}
+function pcPoll(){var u=pcUrl();if(!u){if(PC_OK!==null){PC_OK=null;PC=[];render()}return}
+  getJSON(u+'?_='+Date.now(),4000).then(function(list){
+    var arr=(list&&list.length!==undefined?list:[]).filter(function(c){return c&&storeById(c.s)&&isFinite(c.p)&&c.p>0&&c.n});
+    arr.forEach(function(c){c.src='pc'});
+    var sig=arr.length+':'+(arr[0]?arr[0].t:0),was=PC_OK;PC=arr;PC_OK=true;
+    if(sig!==pcSig||was!==true){pcSig=sig;render()}
+  },function(){var was=PC_OK;PC_OK=false;if(was!==false)render()});
+}
+function pcLabel(){var b=$('pcBtn');if(!b)return;b.textContent=PC_OK===true?('الكمبيوتر متصل ('+PC.length+')'):(PCADDR?'الكمبيوتر غير متصل':'ربط الكمبيوتر')}
+function allCaps(){return CAPS.concat(PC)}
 function offUrls(q){
   var k=q.replace(/^ال/,''),en=EN[q]||EN[k]||null,cat=en&&CATG[en],u=[];
   if(cat)u.push(V2+'&categories_tags_en='+cat);
@@ -300,6 +326,7 @@ function picHTML(src,isPhoto,ref){return src?('<img class="'+(isPhoto?'photo':''
 function badge(s){return '<span class="badge"><span class="dot" style="background:'+s.c+'">'+s.n.charAt(0)+'</span>'+s.n+'</span>'}
 
 function render(){
+  pcLabel();
   if(NATIVE&&!TEST)console.log('WAFIR_ALIVE '+CAPS.length+' reader='+READER_ON);loadCaps();renderReader();
   $('list').innerHTML=D.items.map(function(q,i){return '<button type="button" class="chip" data-rm="'+i+'">'+esc(q)+'<span aria-hidden="true">×</span></button>'}).join('');
   var board=$('board'),items=$('items'),stk=$('stk');
@@ -326,7 +353,7 @@ function render(){
     var sorted=av.slice().sort(function(a,b){return key(a)-key(b)}),miss=STORES.filter(function(s){return !av.some(function(o){return o.store===s})});
     var ref=D.pics[r.q]||'',qa=esc(r.q);
     var cards=sorted.map(function(o){var u=unitOf(o),old=Date.now()-o.t>STALE,c=av.length>1&&o.price===min,src=o.img||ref;
-      return '<article class="card'+(c?' cheap':'')+'" data-card="'+o.store.id+'"><div class="pic">'+(src?picHTML(src,!!o.img&&(o.img.indexOf('data:')===0||o.img.indexOf('file:')===0),!o.img):'<div class="ph"><div><i>'+o.store.n.charAt(0)+'</i>بدون صورة</div></div>')+badge(o.store)+(c?'<span class="ribbon">الأرخص</span>':'')+(o.auto?'<span class="auto">تلقائي من التطبيق</span>':'')+'</div>'+
+      return '<article class="card'+(c?' cheap':'')+'" data-card="'+o.store.id+'"><div class="pic">'+(src?picHTML(src,!!o.img&&(o.img.indexOf('data:')===0||o.img.indexOf('file:')===0),!o.img):'<div class="ph"><div><i>'+o.store.n.charAt(0)+'</i>بدون صورة</div></div>')+badge(o.store)+(c?'<span class="ribbon">الأرخص</span>':'')+(o.auto?'<span class="auto">'+(o.src==='pc'?'من الكمبيوتر':'تلقائي من التطبيق')+'</span>':'')+'</div>'+
       '<div class="price"><span class="num">'+fmt(o.price)+'</span><span class="cur">ر.س</span>'+(o.old>o.price?'<span class="was">'+fmt(o.old)+'</span>':'')+'</div>'+
       '<div class="meta"><span class="nm">'+esc(o.name||r.q)+(o.qty&&String(o.name||'').indexOf(o.qty)<0?' · '+esc(o.qty):'')+'</span><div class="ln"><span>'+(u?fmt(u.v)+' ر.س / '+u.l:'')+'</span><span class="'+(old?'old':'')+'">'+ago(o.t)+'</span></div></div>'+
       '<div class="acts"><button type="button" class="btn ghost sm" data-open="'+o.store.id+'" data-q="'+qa+'">افتح</button><button type="button" class="btn ghost sm" data-ed="'+o.store.id+'" data-q="'+qa+'">تحديث</button></div></article>'}).join('');
@@ -360,7 +387,7 @@ function openModal(id){$(id).hidden=false;document.body.style.overflow='hidden'}
 function closeModal(id){$(id).hidden=true;document.body.style.overflow=''}
 function openEdit(sid,q){var st=storeById(sid),cur=(D.prices[q]||{})[sid]||{};edit={sid:sid,q:q};photo=cur.img||null;
   $('eh').textContent=q+' في '+st.n;$('ep').value=cur.price!=null?cur.price:'';$('eq').value=cur.qty||'';$('en').value=cur.name||'';$('del').style.display=cur.price!=null?'':'none';setPrev(photo);showCaps(q,sid);openModal('dlg');showSugg(q)}
-function showCaps(q,sid){var st=storeById(sid),list=capsFor(q,sid);if(!list.length)list=CAPS.filter(function(c){return c.s===sid}).slice(0,8);
+function showCaps(q,sid){var st=storeById(sid),list=capsFor(q,sid);if(!list.length)list=allCaps().filter(function(c){return c.s===sid}).slice(0,8);
   $('capbox').hidden=!list.length;if(!list.length)return;
   $('capt').textContent='منتجات قرأناها من شاشة '+st.n+'، اضغط لاختيار المنتج الصحيح';
   $('caps').innerHTML=list.slice(0,10).map(function(c,i){return '<button type="button" data-cap="'+i+'">'+(c.img?'<img src="'+esc(c.img)+'" alt="">':'')+'<span>'+esc(c.n)+'</span><b>'+fmt(c.p)+' ر.س</b></button>'}).join('');
@@ -375,6 +402,15 @@ $('ef').addEventListener('submit',function(e){e.preventDefault();var p=num($('ep
 $('cancel').onclick=function(){closeModal('dlg')};
 $('del').onclick=function(){if(D.prices[edit.q])delete D.prices[edit.q][edit.sid];save();closeModal('dlg');render()};
 $('dlg').addEventListener('click',function(e){if(e.target===$('dlg'))closeModal('dlg')});
+
+/* ---------- PC link ---------- */
+function pcStatus(){var el=$('pcs');if(!el)return;el.textContent=!PCADDR?'غير مربوط.':PC_OK===true?('متصل. وصلنا '+PC.length+' منتج من الكمبيوتر.'):PC_OK===false?'ما قدرنا نوصل للكمبيوتر. تأكد أن السكربت شغال وأن الجوال على نفس الواي فاي.':'جاري الاتصال…'}
+$('pcBtn').onclick=function(){$('pca').value=PCADDR;pcStatus();openModal('pcdlg')};
+$('pcf').addEventListener('submit',function(e){e.preventDefault();PCADDR=$('pca').value.trim();try{localStorage.setItem('wafir_pc',PCADDR)}catch(x){}PC_OK=null;pcSig='';pcStatus();pcPoll();setTimeout(pcStatus,1500);setTimeout(pcStatus,4500)});
+$('pcoff').onclick=function(){PCADDR='';PC=[];PC_OK=null;try{localStorage.removeItem('wafir_pc')}catch(x){}$('pca').value='';pcStatus();render()};
+$('pccancel').onclick=function(){closeModal('pcdlg')};
+$('pcdlg').addEventListener('click',function(e){if(e.target===$('pcdlg'))closeModal('pcdlg')});
+setInterval(pcPoll,4000);
 
 /* ---------- fees dialog ---------- */
 $('setBtn').onclick=function(){$('fees').innerHTML='<div class="fr" style="font-size:13px;color:var(--mut)"><span></span><span>رسوم التوصيل</span><span>مجاني فوق</span></div>'+STORES.map(function(s){var f=D.fees[s.id]||{};return '<div class="fr"><span class="who"><span class="dot" style="background:'+s.c+'">'+s.n.charAt(0)+'</span>'+s.n+'</span><input inputmode="decimal" data-fee="'+s.id+'" value="'+esc(f.fee)+'" placeholder="0"><input inputmode="decimal" data-free="'+s.id+'" value="'+esc(f.free)+'" placeholder="—"></div>'}).join('');openModal('sdlg')};
@@ -446,8 +482,16 @@ function selftest(){
     click('#fee button[data-f="0"]');log($('bestTot').textContent.indexOf('18.65')===0,'fee toggle off',$('bestTot').textContent);click('#fee button[data-f="1"]');
     click('#sort button[data-s="unit"]');log(document.querySelector('#sort .on').getAttribute('data-s')==='unit','sort by unit');click('#sort button[data-s="price"]');
     click('[data-rm="2"]');log(D.items.length===2&&document.querySelectorAll('.item').length===2,'remove item');
+    var pcStep=!PCADDR?Promise.resolve():new Promise(function(res){var n=0;(function chk(){if(PC.length>0||n++>40)res();else setTimeout(chk,500)})()}).then(function(){
+      log(PC_OK===true&&PC.length>0,'PC link: products arrived from computer',PC.length+' items from '+PCADDR);
+      add('زبادي');var k=cardOf('زبادي','ninja');
+      log(!!k&&k.querySelector('.price .num').textContent==='3.25'&&!!k.querySelector('.auto')&&k.querySelector('.auto').textContent==='من الكمبيوتر','PC price shown on card',k?k.querySelector('.price').textContent+' / '+(k.querySelector('.auto')||{}).textContent:'no card');
+      log($('pcBtn').textContent.indexOf('متصل')>=0,'PC button shows connected',$('pcBtn').textContent);
+    });
+    return pcStep.then(function(){
     console.log('WAFIR_TEST fetching product images...');
     return Promise.race([offSearch('حليب'),wait(60000).then(function(){offErr.push('timeout 60s');return []})]);
+    });
   }).then(function(list){
     var netOnly=!list.length&&offErr.length&&offErr.every(function(e){return /503|429|network|timeout/.test(e)});if(netOnly){var w='WAFIR_TEST WARN product image service busy :: '+offErr.join(' | ');out.push(w);console.log(w);return}
     log(list.length>0,'product image search (Open Food Facts)',list.length+' results'+(list[0]?' first='+list[0].th:'')+(offErr.length?' errors='+offErr.join(' | '):''));
@@ -461,7 +505,7 @@ function selftest(){
   });
 }
 
-load();render();window.__wafirReady=true;
+load();render();window.__wafirReady=true;pcPoll();
 if(TEST){var tries=0;(function go(){if((window.innerWidth>0&&(GOT_STATE||!NATIVE))||tries++>60)selftest();else setTimeout(go,200)})()}else ensurePics();
 })();
 </script>

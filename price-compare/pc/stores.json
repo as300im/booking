@@ -1,0 +1,42 @@
+{
+  "amz": {
+    "name": "أمازون",
+    "domains": [
+      "amazon.sa"
+    ],
+    "search": "https://www.amazon.sa/s?k={q}",
+    "home": "https://www.amazon.sa/"
+  },
+  "ninja": {
+    "name": "نينجا",
+    "domains": [
+      "ananinja.com"
+    ],
+    "search": null,
+    "home": "https://www.ananinja.com/"
+  },
+  "keeta": {
+    "name": "كيتا",
+    "domains": [
+      "keeta"
+    ],
+    "search": null,
+    "home": null
+  },
+  "nana": {
+    "name": "نعناع",
+    "domains": [
+      "nana.sa"
+    ],
+    "search": null,
+    "home": "https://www.nana.sa/"
+  },
+  "tal": {
+    "name": "طلبات",
+    "domains": [
+      "talabat.com"
+    ],
+    "search": null,
+    "home": "https://www.talabat.com/"
+  }
+}

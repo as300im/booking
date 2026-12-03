@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+<node index="0" text="" class="android.widget.FrameLayout" package="sa.ananinja.app" bounds="[0,0][1080,2400]">
+ <node index="0" text="نتائج البحث: قشطة   4.5 ★ (120 تقييم)" class="android.widget.TextView" package="sa.ananinja.app" bounds="[0,100][1080,200]" />
+ <node index="1" text="" class="android.widget.LinearLayout" package="sa.ananinja.app" bounds="[0,300][1080,700]">
+  <node index="0" text="" class="android.widget.ImageView" package="sa.ananinja.app" bounds="[20,320][320,620]" />
+  <node index="1" text="قشطة بوك 170 غ" class="android.widget.TextView" package="sa.ananinja.app" bounds="[340,320][1060,400]" />
+  <node index="2" text="٥٫٧٥ ر.س" class="android.widget.TextView" package="sa.ananinja.app" bounds="[340,400][1060,480]" />
+  <node index="3" text="6.50 ر.س" class="android.widget.TextView" package="sa.ananinja.app" bounds="[340,480][1060,540]" />
+  <node index="4" text="أضف" class="android.widget.Button" package="sa.ananinja.app" bounds="[340,560][700,640]" />
+ </node>
+ <node index="2" text="" class="android.widget.LinearLayout" package="sa.ananinja.app" bounds="[0,720][1080,1100]">
+  <node index="0" text="Puck Cream 160g" class="android.widget.TextView" package="sa.ananinja.app" bounds="[340,740][1060,820]" />
+  <node index="1" text="SAR 6.95" class="android.widget.TextView" package="sa.ananinja.app" bounds="[340,820][1060,900]" />
+ </node>
+ <node index="3" text="" class="android.widget.LinearLayout" package="sa.ananinja.app" bounds="[0,1120][1080,1500]">
+  <node index="0" text="قشطة المراعي 200 غ" class="android.widget.TextView" package="sa.ananinja.app" bounds="[340,1140][1060,1220]" />
+  <node index="1" text="" class="android.widget.LinearLayout" package="sa.ananinja.app" bounds="[340,1220][1060,1300]">
+   <node index="0" text="7.25" class="android.widget.TextView" package="sa.ananinja.app" bounds="[340,1220][500,1300]" />
+   <node index="1" text="ر.س" class="android.widget.TextView" package="sa.ananinja.app" bounds="[500,1220][600,1300]" />
+  </node>
+ </node>
+ <node index="4" text="رسوم التوصيل 7 ر.س" class="android.widget.TextView" package="sa.ananinja.app" bounds="[0,1520][1080,1600]" />
+</node>
+</hierarchy>
