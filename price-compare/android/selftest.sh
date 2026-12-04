@@ -47,12 +47,31 @@ selftest app --es pc 10.0.2.2:8765/testtok
 echo "=== phase 2: reader reads a store screen"
 adb shell am force-stop sa.wafir.app; sleep 2
 reader on
-adb shell am start -W -n sa.wafir.app/.TestStoreActivity >/dev/null
+adb shell am start -W -n sa.wafir.app/.TestStoreActivity --ez results true >/dev/null
 sleep 8
 adb shell input swipe 160 500 160 300; sleep 4
 echo "captured: $(adb shell run-as sa.wafir.app cat files/caps.json | head -c 700)"
 reader off
 selftest reader
+
+echo "=== phase 2b: automatic search drives the fake store (home -> search box -> results)"
+adb shell am force-stop sa.wafir.app; sleep 2
+reader on
+adb shell run-as sa.wafir.app rm -f files/caps.json files/auto.json
+adb logcat -c
+adb shell am start -W -n sa.wafir.app/.MainActivity --es autoitems cream --ez autotest true >/dev/null
+for i in $(seq 1 60); do
+  adb logcat -d -s WAFIR:I | grep -qE "WAFIR_AUTO (done|error|cancel)" && break
+  sleep 2
+done
+adb logcat -d -s WAFIR:I | grep "WAFIR_AUTO" | sed "s/^.*WAFIR_AUTO/WAFIR_AUTO/" | head -40 | tee -a "$OUT/result-$API.txt"
+AUTOCAPS=$(adb shell run-as sa.wafir.app cat files/caps.json)
+echo "auto captured: $(echo "$AUTOCAPS" | head -c 600)"
+N=$(echo "$AUTOCAPS" | grep -o '"q":"cream"' | wc -l)
+[ "$N" -ge 3 ] && echo "WAFIR_AUTOTEST PASS auto search captured $N products" | tee -a "$OUT/result-$API.txt" \
+  || echo "WAFIR_AUTOTEST FAIL auto search captured $N products" | tee -a "$OUT/result-$API.txt"
+echo "status: $(adb shell run-as sa.wafir.app cat files/auto.json | head -c 400)"
+reader off
 
 echo "=== phase 3: app opened with the reader on"
 adb shell am force-stop sa.wafir.app; sleep 2

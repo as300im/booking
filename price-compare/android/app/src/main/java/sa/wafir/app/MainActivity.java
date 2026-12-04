@@ -73,6 +73,11 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        final String autoItems = getIntent().getStringExtra("autoitems");
+        if (autoItems != null) { // used by the automated test
+            final boolean t = getIntent().getBooleanExtra("autotest", false);
+            ui.postDelayed(() -> sendAuto(autoItems, t), 4000);
+        }
         if (state != null) web.restoreState(state);
         else {
             String pc = getIntent().getStringExtra("pc");
@@ -83,7 +88,7 @@ public class MainActivity extends Activity {
     }
 
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
-    private long lastCapsStamp = -1;
+    private long lastCapsStamp = -1, lastAutoStamp = -1;
     private Boolean lastOn = null;
     private final Runnable poll = new Runnable() {
         @Override
@@ -99,6 +104,13 @@ public class MainActivity extends Activity {
         java.io.File f = new java.io.File(getFilesDir(), PriceReaderService.CAPS_FILE);
         long stamp = f.exists() ? f.lastModified() + f.length() : 0;
         boolean on = readerOn();
+        java.io.File af = new java.io.File(getFilesDir(), AutoSearch.STATUS_FILE);
+        long astamp = af.exists() ? af.lastModified() + af.length() : 0;
+        if (force || astamp != lastAutoStamp) {
+            lastAutoStamp = astamp;
+            String st = PriceReaderService.readFile(this, AutoSearch.STATUS_FILE, "");
+            if (!st.isEmpty()) web.evaluateJavascript("window.wafirAuto&&window.wafirAuto(" + org.json.JSONObject.quote(st) + ")", null);
+        }
         if (!force && stamp == lastCapsStamp && lastOn != null && lastOn == on) return;
         lastCapsStamp = stamp;
         lastOn = on;
@@ -110,6 +122,12 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         ui.removeCallbacks(poll);
+    }
+
+    private void sendAuto(String items, boolean test) {
+        Intent in = new Intent(AutoSearch.ACTION_START).setPackage(getPackageName());
+        in.putExtra("items", items).putExtra("test", test);
+        sendBroadcast(in);
     }
 
     private boolean readerOn() {
@@ -156,6 +174,17 @@ public class MainActivity extends Activity {
                 }
                 openUri(Uri.parse("https://play.google.com/store/search?c=apps&q=" + Uri.encode(storeName)));
             });
+        }
+
+        /** Starts the automatic search of the given items (separated by |) in every installed store app. */
+        @JavascriptInterface
+        public void startAuto(String items) {
+            sendAuto(items, false);
+        }
+
+        @JavascriptInterface
+        public void cancelAuto() {
+            sendBroadcast(new Intent(AutoSearch.ACTION_CANCEL).setPackage(getPackageName()));
         }
 
         @JavascriptInterface

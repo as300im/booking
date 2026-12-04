@@ -129,6 +129,9 @@ h1{font-size:28px;font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:16px 
 @media(max-width:1000px){.shelf{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;padding-bottom:8px}.shelf .card{flex:0 0 42%;margin-left:14px;scroll-snap-align:start}}
 @media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.shelf .card{flex-basis:70%}.row{grid-template-columns:7em minmax(0,1fr) auto;grid-gap:8px}.price .num{font-size:26px}.big{font-size:38px}.sticky{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;justify-content:space-between;align-items:center;background:var(--band);color:var(--bandink);padding-top:10px;padding-bottom:10px}.sticky b{font:700 20px "Readex Pro",Tahoma;white-space:nowrap;margin-right:8px}.fees .fr{grid-template-columns:6em 1fr 1fr}.sugg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.autost{margin:.6rem 0 0}
+.reader pre{white-space:pre-wrap;word-break:break-word;font-size:.72rem;max-height:14rem;overflow:auto;text-align:start;direction:rtl;margin:.4rem 0}
+.reader details{margin:.4rem 0}
 </style>
 </head>
 <body>
@@ -243,6 +246,8 @@ function feeOf(st,sub){var f=D.fees[st.id]||{};var fee=+f.fee||0,free=+f.free||0
 var NATIVE=!!(window.Android&&window.Android.openReaderSettings),CAPS=[],READER_ON=null,GOT_STATE=false;
 // The Android side pushes captured products and reader status here; the page never calls Android synchronously.
 window.wafirState=function(json,on){try{CAPS=JSON.parse(json)||[]}catch(e){CAPS=[]}READER_ON=!!on;GOT_STATE=true;if(window.__wafirReady)render()};
+var AUTO=null,LOGOPEN=false;
+window.wafirAuto=function(json){try{AUTO=JSON.parse(json)}catch(e){AUTO=null}if(window.__wafirReady){renderReader();if(AUTO&&AUTO.state==='done')render()}};
 function loadCaps(){return CAPS}
 function nrm(s){return String(s||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/(^|\s)ال/g,'$1')}
 function matchItem(q,c){if(c.q===q)return true;var n=nrm(c.n),w=nrm(q).split(/\s+/).filter(Boolean);if(w.length&&w.every(function(x){return n.indexOf(x)>=0}))return true;var en=EN[q]||EN[q.replace(/^ال/,'')];return !!en&&(' '+n+' ').indexOf(en)>=0}
@@ -367,10 +372,15 @@ function render(){
 function renderReader(){var el=$('reader');if(!NATIVE||READER_ON===null){el.hidden=true;return}
   var on=READER_ON;
   el.hidden=false;el.className='panel reader'+(on?' on':'');
-  el.innerHTML=on?('<p><b>القراءة التلقائية شغالة.</b> اضغط «افتح» تحت أي تطبيق وابحث هناك، والأسعار تنضاف هنا لحالها. ملتقط: '+CAPS.length+' منتج.</p><button type="button" class="btn ghost sm" id="capClear">مسح الملتقط</button>')
+  var run=AUTO&&AUTO.state==='running',n=D.items.length;
+  var auto='<button type="button" class="btn" id="autoGo"'+(n?'':' disabled')+'>'+(n?'ابحث تلقائياً في التطبيقات ('+n+' '+(n>2?'أغراض':'غرض')+')':'أضف غرضاً أولاً')+'</button>';
+  if(run)auto='<button type="button" class="btn ghost" id="autoStop">إيقاف البحث</button>';
+  var st=AUTO?('<p class="autost"><b>'+({running:'جارٍ البحث…',done:'اكتمل البحث',cancel:'أُوقف',error:'تعذّر'}[AUTO.state]||'')+'</b> '+esc(AUTO.msg||'')+(AUTO.total?' ('+AUTO.done+'/'+AUTO.total+')':'')+'</p>'+(AUTO.log&&AUTO.log.length?'<details id="autoLog"'+(LOGOPEN?' open':'')+'><summary>تفاصيل البحث (للتشخيص)</summary><pre>'+esc(AUTO.log.join('\n'))+'</pre></details>':'')):'';
+  el.innerHTML=on?('<p><b>القراءة التلقائية شغالة.</b> اضغط الزر ونفتح نينجا وكيتا وأمازون واحداً بعد الآخر ونكتب فيها الأغراض ونقرأ الأسعار. ملتقط: '+CAPS.length+' منتج.</p>'+auto+st+'<button type="button" class="btn ghost sm" id="capClear">مسح الملتقط</button>')
    :('<p><b>خلّ وفّر يجيب الأسعار لحاله.</b> فعّل «وفّر: قراءة الأسعار» من الإعدادات، وبعدها كل ما تتصفح نينجا أو كيتا أو أمازون، نقرأ الأسعار والصور من شاشتك ونحطها هنا. ما نقرأ أي تطبيق ثاني، والبيانات تبقى في جوالك.</p><button type="button" class="btn" id="capOn">تفعيل القراءة التلقائية</button>');
 }
-document.addEventListener('click',function(e){var t=e.target;if(t.id==='capOn'){window.Android.openReaderSettings();toast('اختر «وفّر: قراءة الأسعار» وفعّله')}else if(t.id==='capClear'){if(t.getAttribute('data-arm')){window.Android.clearCaptured();render();toast('تم مسح الملتقط')}else{t.setAttribute('data-arm','1');t.textContent='اضغط مرة ثانية للتأكيد'}}});
+document.addEventListener('toggle',function(e){if(e.target&&e.target.id==='autoLog')LOGOPEN=e.target.open},true);
+document.addEventListener('click',function(e){var t=e.target;if(t.id==='autoGo'){if(D.items.length){AUTO=null;window.Android.startAuto(D.items.join('|'));toast('بدأ البحث… لا تلمس الشاشة')}return}if(t.id==='autoStop'){window.Android.cancelAuto();return}if(t.id==='capOn'){window.Android.openReaderSettings();toast('اختر «وفّر: قراءة الأسعار» وفعّله')}else if(t.id==='capClear'){if(t.getAttribute('data-arm')){window.Android.clearCaptured();render();toast('تم مسح الملتقط')}else{t.setAttribute('data-arm','1');t.textContent='اضغط مرة ثانية للتأكيد'}}});
 
 /* ---------- edit dialog ---------- */
 function setPrev(src){$('prev').innerHTML=src?'<img src="'+esc(src)+'" alt="" onerror="this.style.display=\'none\'">':'<span>اختر صورة من المقترحات تحت، أو أرفق لقطة شاشة من التطبيق</span>'}

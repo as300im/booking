@@ -70,6 +70,9 @@ public class PriceReaderService extends AccessibilityService {
     private final Runnable scan = this::scanNow;
     private String ownClass = "";
     private long lastShot = 0, lastToast = 0;
+    volatile long total = 0;
+    private AutoSearch auto;
+    private android.content.BroadcastReceiver receiver;
 
     static class Offer {
         String name;
@@ -94,14 +97,51 @@ public class PriceReaderService extends AccessibilityService {
     public void onInterrupt() { }
 
     @Override
+    public void onDestroy() {
+        super.onDestroy();
+        try { if (receiver != null) unregisterReceiver(receiver); } catch (Exception ignored) { }
+    }
+
+    /** Taps the screen at a point (fallback when a node refuses ACTION_CLICK). */
+    boolean tap(int x, int y) {
+        if (Build.VERSION.SDK_INT < 24) return false;
+        try {
+            android.graphics.Path p = new android.graphics.Path();
+            p.moveTo(x, y);
+            android.accessibilityservice.GestureDescription.Builder b = new android.accessibilityservice.GestureDescription.Builder();
+            b.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(p, 0, 60));
+            return dispatchGesture(b.build(), null, null);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @Override
     protected void onServiceConnected() {
         HandlerThread t = new HandlerThread("wafir-reader");
         t.start();
         handler = new Handler(t.getLooper());
+        auto = new AutoSearch(this, handler);
+        receiver = new android.content.BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, android.content.Intent in) {
+                if (AutoSearch.ACTION_CANCEL.equals(in.getAction())) { handler.post(() -> auto.cancel()); return; }
+                final String raw = in.getStringExtra("items");
+                final boolean test = in.getBooleanExtra("test", false);
+                if (raw == null) return;
+                final String[] items = raw.split("\\|");
+                handler.post(() -> auto.start(items, test));
+            }
+        };
+        android.content.IntentFilter f = new android.content.IntentFilter();
+        f.addAction(AutoSearch.ACTION_START);
+        f.addAction(AutoSearch.ACTION_CANCEL);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(receiver, f);
         Log.i(TAG, "reader connected");
     }
 
-    private String resolve(String pkg) {
+    String resolve(String pkg) {
         if (pkg.equals(getPackageName())) return ownClass.contains("TestStore") ? "ninja" : null;
         if (storeCache.containsKey(pkg)) return storeCache.get(pkg);
         String id = null;
@@ -357,6 +397,7 @@ public class PriceReaderService extends AccessibilityService {
             if (store.equals(it.optString("store")) && now - it.optLong("t") < 30 * 60 * 1000L) item = it.optString("item", null);
         } catch (Exception ignored) { }
         int added = 0;
+        total += found.size();
         try {
             JSONArray old = new JSONArray(readFile(this, CAPS_FILE, "[]"));
             Map<String, JSONObject> byKey = new HashMap<>();

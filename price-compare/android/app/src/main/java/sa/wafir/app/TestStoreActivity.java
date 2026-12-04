@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -11,9 +14,55 @@ import android.widget.TextView;
 
 /** A fake grocery results screen used only by the automated test of the price reader. */
 public class TestStoreActivity extends Activity {
+    private LinearLayout root;
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        setContentView(root);
+        if (getIntent().getBooleanExtra("results", false)) results("قشطة");
+        else home();
+    }
+
+    /** Like a store's home screen: a search bar that opens the real search page. */
+    private void home() {
+        root.removeAllViews();
+        root.addView(text("توصيل خلال 20 دقيقة • رسوم التوصيل 7 ر.س", 12));
+        TextView bar = text("ابحث عن منتج…", 16);
+        bar.setPadding(24, 24, 24, 24);
+        bar.setBackgroundColor(Color.LTGRAY);
+        bar.setClickable(true);
+        bar.setOnClickListener(v -> searchPage());
+        root.addView(bar);
+    }
+
+    private void searchPage() {
+        root.removeAllViews();
+        final EditText et = new EditText(this);
+        et.setHint("ابحث");
+        et.setSingleLine(true);
+        et.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        et.setOnEditorActionListener((v, id, e) -> {
+            results(et.getText().toString());
+            return true;
+        });
+        root.addView(et);
+        Button go = new Button(this);
+        go.setText("بحث");
+        go.setOnClickListener(v -> results(et.getText().toString()));
+        root.addView(go);
+        et.requestFocus();
+    }
+
+    private void results(String q) {
+        root.removeAllViews();
+        String ql = q.toLowerCase();
+        if (!(ql.contains("قشطة") || ql.contains("cream"))) {
+            root.addView(text("لا نتائج لـ " + q, 14));
+            return;
+        }
         ScrollView sv = new ScrollView(this);
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -53,7 +102,7 @@ public class TestStoreActivity extends Activity {
             card.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             list.addView(card);
         }
-        setContentView(sv);
+        root.addView(sv);
     }
 
     private TextView text(String s, int sp) {
