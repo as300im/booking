@@ -61,6 +61,7 @@ final class AutoSearch {
         log.clear();
         jobs.clear();
         test = testMode;
+        svc.forceTest = testMode;
         List<String[]> targets = new ArrayList<>(); // id, pkg, label
         if (testMode) {
             targets.add(new String[]{"ninja", svc.getPackageName(), "متجر تجريبي"});
@@ -236,6 +237,7 @@ final class AutoSearch {
 
     private void finish(String st, String msg) {
         running = false;
+        svc.forceTest = false;
         h.removeCallbacks(loop);
         write(st, msg);
         Log.i(TAG, "WAFIR_AUTO " + st + " captured=" + svc.total);

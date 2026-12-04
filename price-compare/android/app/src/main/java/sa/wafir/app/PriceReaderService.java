@@ -71,6 +71,7 @@ public class PriceReaderService extends AccessibilityService {
     private String ownClass = "";
     private long lastShot = 0, lastToast = 0;
     volatile long total = 0;
+    volatile boolean forceTest = false;
     private AutoSearch auto;
     private android.content.BroadcastReceiver receiver;
 
@@ -142,7 +143,7 @@ public class PriceReaderService extends AccessibilityService {
     }
 
     String resolve(String pkg) {
-        if (pkg.equals(getPackageName())) return ownClass.contains("TestStore") ? "ninja" : null;
+        if (pkg.equals(getPackageName())) return (forceTest || ownClass.contains("TestStore")) ? "ninja" : null;
         if (storeCache.containsKey(pkg)) return storeCache.get(pkg);
         String id = null;
         String p = pkg.toLowerCase(Locale.ROOT), label = "";
