@@ -225,7 +225,8 @@ var STORES=[
  {id:'nana',n:'نعناع',c:'#169b5a',kw:['nana','نعناع']},
  {id:'tal',n:'طلبات',c:'#ff5a00',kw:['talabat','طلبات']}];
 // Arabic item -> English search term, for the product image database
-var EN={'قشطة':'cream','قشطه':'cream','لبن':'laban','حليب':'milk','خبز':'bread','توست':'toast bread','بيض':'eggs','جبن':'cheese','جبنة':'cheese','زبادي':'yogurt','روب':'yogurt','ماء':'water','مويه':'water','موية':'water','رز':'rice','أرز':'rice','ارز':'rice','سكر':'sugar','شاي':'tea','شاهي':'tea','قهوة':'coffee','دجاج':'chicken','طماطم':'tomato','موز':'banana','تفاح':'apple','زيت':'oil','زبدة':'butter','عصير':'juice','مكرونة':'pasta','معكرونة':'pasta','تمر':'dates','عسل':'honey','حمص':'hummus','بطاطس':'chips','شوكولاتة':'chocolate','بسكويت':'biscuits','مناديل':'tissues','صابون':'soap','شامبو':'shampoo','نودلز':'noodles','تونة':'tuna','لحم':'meat','كاتشب':'ketchup','مايونيز':'mayonnaise','دقيق':'flour','ملح':'salt','حليب بودرة':'milk powder','آيس كريم':'ice cream'};
+var EN={'قشطة':'cream','قشطه':'cream','لبن':'laban','حليب':'milk','خبز':'bread','توست':'toast bread','بيض':'eggs','جبن':'cheese','جبنة':'cheese','زبادي':'yogurt','روب':'yogurt','ماء':'water','مويه':'water','موية':'water','رز':'rice','أرز':'rice','ارز':'rice','سكر':'sugar','شاي':'tea','شاهي':'tea','قهوة':'coffee','دجاج':'chicken','طماطم':'tomato','موز':'banana','تفاح':'apple','زيت':'oil','زبدة':'butter','عصير':'juice','مكرونة':'pasta','معكرونة':'pasta','تمر':'dates','عسل':'honey','حمص':'hummus','بطاطس':'chips','شوكولاتة':'chocolate','بسكويت':'biscuits','مناديل':'tissues','صابون':'soap','شامبو':'shampoo','نودلز':'noodles','تونة':'tuna','لحم':'meat','كاتشب':'ketchup','مايونيز':'mayonnaise','دقيق':'flour','ملح':'salt','حليب بودرة':'milk powder','آيس كريم':'ice cream','مسحوق غسيل':'laundry detergent','مسحوق':'detergent powder','تايد':'tide detergent','سائل غسيل':'laundry liquid','منظف':'cleaner','منظفات':'cleaner','سائل جلي':'dishwashing liquid','صابون صحون':'dishwashing liquid','معطر':'air freshener','كلوركس':'bleach','فلاش':'flash cleaner','معجون أسنان':'toothpaste','معجون اسنان':'toothpaste','حفاضات':'diapers','حفايظ':'diapers','فوط':'diapers','مناديل مبللة':'wet wipes','ورق تواليت':'toilet paper','قهوة نسكافيه':'nescafe','نسكافيه':'nescafe'};
+var NONFOOD={'laundry detergent':1,'detergent powder':1,'tide detergent':1,'laundry liquid':1,'cleaner':1,'dishwashing liquid':1,'air freshener':1,'bleach':1,'flash cleaner':1,'toothpaste':1,'diapers':1,'wet wipes':1,'toilet paper':1,'tissues':1,'soap':1,'shampoo':1};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){return (+n).toFixed(2).replace(/\.00$/,'')}
@@ -286,6 +287,10 @@ function offUrls(q){
   var k=q.replace(/^ال/,''),en=EN[q]||EN[k]||null,cat=en&&CATG[en],u=[];
   if(cat)u.push(V2+'&categories_tags_en='+cat);
   u.push(TXT+encodeURIComponent(en||q));
+  if(en&&NONFOOD[en]){ // household goods are not in the food database: use its sister databases
+    u.unshift(TXT.replace('world.openfoodfacts.org','world.openproductsfacts.org')+encodeURIComponent(en));
+    u.push(TXT.replace('world.openfoodfacts.org','world.openbeautyfacts.org')+encodeURIComponent(en));
+  }
   return u;
 }
 // The free database allows ~10 searches a minute: one request at a time, spaced out, results cached on the phone.
